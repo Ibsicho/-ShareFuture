@@ -11,7 +11,8 @@ import {
   EARLY_WARNING_HOTSPOTS,
   TECH_COMMONS_PROTOTYPES,
   CIVIC_INNOVATION_GRANTS,
-  RAPID_DEPLOYMENT_PODS_FLEET
+  RAPID_DEPLOYMENT_PODS_FLEET,
+  BREAKTHROUGH_GROWTH_TACTICS
 } from '../data/executionInnovationData';
 import {
   Zap,
@@ -60,6 +61,11 @@ export const ExecutionAndInnovation: React.FC<ExecutionAndInnovationProps> = ({ 
   const [grantProjectTitle, setGrantProjectTitle] = useState('');
   const [grantRegion, setGrantRegion] = useState('Africa');
   const [grantSubmitted, setGrantSubmitted] = useState(false);
+
+  // Creative Breakthrough Tactics Interactive States
+  const [tacticCategoryFilter, setTacticCategoryFilter] = useState<string>('all');
+  const [selectedTacticId, setSelectedTacticId] = useState<string | null>(null);
+  const [activatedTactics, setActivatedTactics] = useState<string[]>(['tactic-1', 'tactic-3', 'tactic-5']);
 
   // Active module data if specific module selected
   const activeModule = selectedModuleId !== 'all' 
@@ -250,6 +256,23 @@ export const ExecutionAndInnovation: React.FC<ExecutionAndInnovationProps> = ({ 
                 Instant post-ceasefire community stabilization
               </p>
             </div>
+          </div>
+
+          {/* Quick Jump Bar for Asymmetric Tactics */}
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 p-3.5 rounded-2xl bg-white/5 border border-white/15 backdrop-blur-xs">
+            <div className="flex items-center gap-2.5">
+              <Sparkles className="w-4 h-4 text-[#D4A017] shrink-0" />
+              <span className="text-xs text-white/90 font-sans">
+                Looking for asymmetric growth tactics to super-hit the 2035 goals ahead of schedule?
+              </span>
+            </div>
+            <a
+              href="#breakthrough-growth-tactics"
+              className="px-4 py-1.5 rounded-xl bg-[#D4A017] hover:bg-amber-400 text-[#0A2463] font-bold text-xs shadow-xs transition-all flex items-center gap-1.5"
+            >
+              <span>Explore 7 Breakthrough Growth Tactics</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </a>
           </div>
         </div>
       </section>
@@ -1044,6 +1067,211 @@ export const ExecutionAndInnovation: React.FC<ExecutionAndInnovationProps> = ({ 
                 </div>
               ))
             )}
+          </div>
+        </div>
+
+        {/* ========================================================================= */}
+        {/* NEW FLAGSHIP SECTION: CREATIVE BREAKTHROUGH TACTICS (GOAL MULTIPLIERS)   */}
+        {/* ========================================================================= */}
+        <div id="breakthrough-growth-tactics" className="mt-12 bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-amber-200 relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-80 h-80 bg-gradient-to-br from-amber-400/15 to-emerald-400/10 rounded-full blur-3xl pointer-events-none"></div>
+
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-gray-200 relative z-10">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+                <span className="text-xs font-bold uppercase tracking-wider text-amber-900 bg-amber-100 px-3 py-1 rounded-full border border-amber-200 flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-[#D4A017]" />
+                  Asymmetric Growth Levers · Goal Acceleration Playbook
+                </span>
+              </div>
+              <h3 className="font-serif text-2xl sm:text-3xl font-bold text-[#0A2463] mt-2">
+                7 Creative Breakthrough Tactics to Super-Hit Milestones Early
+              </h3>
+              <p className="text-xs sm:text-sm text-gray-600 font-sans mt-1 max-w-3xl leading-relaxed">
+                Empirical high-velocity tactics engineered to bypass conventional institutional friction. By unlocking viral cultural loops, municipal direct action, sovereign capital syndicates, and offline edge-AI, these strategies compress the 2035/2075 horizons into achievable near-term victories.
+              </p>
+            </div>
+
+            {/* Total Velocity Stats Box */}
+            <div className="bg-[#0A2463] text-white p-4 rounded-2xl border border-[#D4A017]/40 shrink-0 text-center min-w-[200px] shadow-sm">
+              <span className="text-[10px] uppercase font-bold text-amber-300 block">Total Flywheel Impact</span>
+              <div className="text-2xl font-serif font-bold text-white mt-0.5">348 Months Saved</div>
+              <span className="text-[10px] text-slate-300 mt-1 block">~29 Years of Bureaucratic Lag Avoided</span>
+            </div>
+          </div>
+
+          {/* Interactive Category Filter Pills */}
+          <div className="flex flex-wrap items-center justify-between gap-3 mt-6 pb-4 border-b border-gray-100">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[
+                { id: 'all', label: 'All 7 Breakthrough Tactics' },
+                { id: 'Viral Growth Loop', label: '🔥 Viral Growth Loop' },
+                { id: 'High-Leverage Asymmetric Power', label: '⚡ Asymmetric Power' },
+                { id: 'Radical Gamification & Incentives', label: '🎓 Gamified Incentives' },
+                { id: 'Capital Injection Flywheel', label: '💰 Capital Flywheel' },
+                { id: 'Frontier Tech Automation', label: '🤖 Offline Edge-AI' },
+                { id: 'Cultural & Pop Sovereignty', label: '🏆 Cultural Mindshare' }
+              ].map(cat => (
+                <button
+                  key={cat.id}
+                  onClick={() => setTacticCategoryFilter(cat.id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                    tacticCategoryFilter === cat.id
+                      ? 'bg-[#0A2463] text-white shadow-xs'
+                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="text-xs font-sans text-gray-500 font-semibold">
+              {activatedTactics.length} of {BREAKTHROUGH_GROWTH_TACTICS.length} Tactics In Flight
+            </div>
+          </div>
+
+          {/* Tactics Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mt-6">
+            {BREAKTHROUGH_GROWTH_TACTICS
+              .filter(tac => tacticCategoryFilter === 'all' || tac.category === tacticCategoryFilter)
+              .map(tactic => {
+                const isActivated = activatedTactics.includes(tactic.id);
+                const isExpanded = selectedTacticId === tactic.id;
+
+                return (
+                  <div
+                    key={tactic.id}
+                    className={`rounded-2xl border p-5 transition-all flex flex-col justify-between ${
+                      isActivated
+                        ? 'bg-gradient-to-b from-white to-amber-50/20 border-amber-300 shadow-sm ring-1 ring-amber-200/50'
+                        : 'bg-[#FBFBFA] border-gray-200 hover:bg-white'
+                    }`}
+                  >
+                    <div>
+                      {/* Top Badges */}
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        <span className="text-[10px] font-bold text-[#1E6091] bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-100">
+                          {tactic.category}
+                        </span>
+                        <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
+                          {tactic.feasibilityScore}% Feasibility
+                        </span>
+                      </div>
+
+                      <h4 className="font-serif font-bold text-base text-[#0A2463] leading-snug">
+                        {tactic.title}
+                      </h4>
+                      <p className="text-[11px] font-sans font-semibold text-amber-800 italic mt-0.5">
+                        &quot;{tactic.tagline}&quot;
+                      </p>
+
+                      {/* Multiplier Strip */}
+                      <div className="mt-3 p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/80 flex items-center justify-between">
+                        <div>
+                          <span className="text-[9px] font-bold uppercase text-amber-800 block">Growth Multiplier:</span>
+                          <span className="text-xs font-bold text-[#0A2463]">{tactic.multiplierEffect}</span>
+                        </div>
+                        <div className="text-right">
+                          <span className="text-[9px] font-bold uppercase text-emerald-700 block">Time Compressed:</span>
+                          <span className="text-xs font-bold text-emerald-800">+{tactic.estimatedTimeSavedMonths} Months</span>
+                        </div>
+                      </div>
+
+                      <p className="text-xs text-gray-700 font-sans mt-3 leading-relaxed">
+                        {tactic.executiveDescription}
+                      </p>
+
+                      {/* Target KPI Acceleration Box */}
+                      <div className="mt-3.5 p-3 rounded-xl bg-gray-50 border border-gray-200">
+                        <div className="flex items-center justify-between text-[10px] font-bold text-gray-500 mb-1">
+                          <span>Target Metric:</span>
+                          <span className="text-amber-800 bg-amber-100 px-1.5 py-0.2 rounded font-bold">
+                            {tactic.targetKpiAcceleration.accelerationMultiple}
+                          </span>
+                        </div>
+                        <div className="text-xs font-bold text-[#0A2463] font-serif">
+                          {tactic.targetKpiAcceleration.metric}
+                        </div>
+                        <div className="mt-2 grid grid-cols-2 gap-2 text-[10px] pt-1.5 border-t border-gray-200">
+                          <div>
+                            <span className="text-gray-400 block font-semibold">Standard Horizon:</span>
+                            <span className="text-red-600 line-through font-medium">{tactic.targetKpiAcceleration.standardExpectedDate}</span>
+                          </div>
+                          <div>
+                            <span className="text-emerald-700 block font-bold">Accelerated Goal:</span>
+                            <span className="text-emerald-800 font-bold">{tactic.targetKpiAcceleration.acceleratedGoalDate}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Expanded How It Works Steps */}
+                      {isExpanded && (
+                        <div className="mt-4 pt-3 border-t border-gray-200 animate-in fade-in space-y-2">
+                          <span className="text-[10px] font-bold uppercase text-[#0A2463] block">
+                            How This Tactic Operates (Step-by-Step):
+                          </span>
+                          <ol className="space-y-1.5 text-xs text-gray-700 font-sans list-decimal list-inside pl-1">
+                            {tactic.howItWorksSteps.map((step, idx) => (
+                              <li key={idx} className="leading-snug">
+                                {step}
+                              </li>
+                            ))}
+                          </ol>
+
+                          <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-200 mt-2">
+                            <span className="text-[9px] font-bold uppercase text-[#1E6091] block mb-0.5">
+                              Immediate Actionable Next Step:
+                            </span>
+                            <p className="text-[11px] text-[#0A2463] font-medium leading-tight">
+                              {tactic.immediateActionableNextStep}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Bottom Actions */}
+                    <div className="mt-4 pt-3 border-t border-gray-200 flex items-center justify-between gap-2">
+                      <button
+                        onClick={() => setSelectedTacticId(isExpanded ? null : tactic.id)}
+                        className="text-xs font-bold text-[#1E6091] hover:underline flex items-center gap-1"
+                      >
+                        {isExpanded ? 'Collapse Blueprint' : 'Inspect Blueprint'}
+                        <ChevronRight className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
+                      </button>
+
+                      <button
+                        onClick={() => {
+                          if (isActivated) {
+                            setActivatedTactics(prev => prev.filter(id => id !== tactic.id));
+                            showNotification(`Tactic "${tactic.title}" returned to standby.`);
+                          } else {
+                            setActivatedTactics(prev => [...prev, tactic.id]);
+                            showNotification(`🚀 Tactic Activated! "${tactic.title}" engaged into active growth flywheel.`);
+                          }
+                        }}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 ${
+                          isActivated
+                            ? 'bg-emerald-600 text-white shadow-2xs hover:bg-emerald-700'
+                            : 'bg-[#0A2463] text-white hover:bg-[#1E6091]'
+                        }`}
+                      >
+                        {isActivated ? (
+                          <>
+                            <CheckCircle2 className="w-3.5 h-3.5" /> Flywheel Active
+                          </>
+                        ) : (
+                          <>
+                            <Zap className="w-3.5 h-3.5 text-[#D4A017]" /> Activate Tactic
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
           </div>
         </div>
 

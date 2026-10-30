@@ -3,6 +3,8 @@ import { INITIAL_CIRCLES } from '../data/frameworkData';
 import { DialogueCircle, ViewTab, CircleToastNotification } from '../types';
 import { DialogueCirclesMap } from './DialogueCirclesMap';
 import { CircleDetailsModal } from './CircleDetailsModal';
+import { CheckInModal } from './CheckInModal';
+import { EditCircleModal } from './EditCircleModal';
 import { NotificationToastContainer } from './NotificationToast';
 import { exportCircleToICS } from '../utils/calendarExport';
 import { 
@@ -27,7 +29,13 @@ import {
   CalendarCheck,
   Coffee,
   BarChart3,
-  Radio
+  Radio,
+  ArrowUpDown,
+  Navigation,
+  Loader2,
+  QrCode,
+  ShieldCheck,
+  Edit3
 } from 'lucide-react';
 
 interface DialogueCirclesAppProps {
@@ -58,6 +66,38 @@ export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelect
   const [modalInitialTab, setModalInitialTab] = useState<'overview' | 'agenda' | 'resources' | 'members' | 'metrics' | 'chat' | 'archive'>('overview');
   const [highlightedCircleId, setHighlightedCircleId] = useState<string | null>('circle-1');
   const [isCreatingCircle, setIsCreatingCircle] = useState<boolean>(false);
+  const [checkInCircle, setCheckInCircle] = useState<DialogueCircle | null>(null);
+  const [editingCircle, setEditingCircle] = useState<DialogueCircle | null>(null);
+  const [hostedCircleIds, setHostedCircleIds] = useState<string[]>(() => {
+    const saved = localStorage.getItem('shared_future_hosted_circles');
+    if (saved) {
+      try { return JSON.parse(saved); } catch (e) { /* ignore */ }
+    }
+    // Default circle-1 (Nairobi Peace Builders) as a hosted circle for the current user
+    return ['circle-1'];
+  });
+
+  const isCircleHost = (circle: DialogueCircle) => {
+    if (hostedCircleIds.includes(circle.id)) return true;
+    const cp = (circle.contactPerson || '').toLowerCase();
+    return cp.includes('you') || cp.includes('ismail') || cp.includes('ibsaismail') || cp.includes('founding facilitator');
+  };
+
+  const handleSaveEditedCircle = (updated: DialogueCircle) => {
+    const next = circles.map(c => c.id === updated.id ? updated : c);
+    setCircles(next);
+    localStorage.setItem('shared_future_circles', JSON.stringify(next));
+    if (selectedCircleForModal?.id === updated.id) {
+      setSelectedCircleForModal(updated);
+    }
+  };
+
+  // Sorting & Geolocation State
+  type CircleSortOption = 'default' | 'members-desc' | 'proximity';
+  const [sortBy, setSortBy] = useState<CircleSortOption>('default');
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [isLocating, setIsLocating] = useState<boolean>(false);
+  const [geoError, setGeoError] = useState<string | null>(null);
 
   // Notification Toasts State
   const [toasts, setToasts] = useState<CircleToastNotification[]>([]);
@@ -250,10 +290,14 @@ export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelect
     setCircles(updatedCircles);
     localStorage.setItem('shared_future_circles', JSON.stringify(updatedCircles));
 
-    // Automatically join the newly created circle
+    // Automatically join and mark as hosted for user
     const updatedJoined = [...joinedCircleIds, newCircle.id];
     setJoinedCircleIds(updatedJoined);
     localStorage.setItem('shared_future_joined_circles', JSON.stringify(updatedJoined));
+
+    const updatedHosted = [...hostedCircleIds, newCircle.id];
+    setHostedCircleIds(updatedHosted);
+    localStorage.setItem('shared_future_hosted_circles', JSON.stringify(updatedHosted));
 
     setIsCreatingCircle(false);
     setNewCircleName('');
@@ -271,6 +315,80 @@ export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelect
     });
   };
 
+  // Haversine formula to compute geodesic distance in kilometers
+  const calculateDistanceKm = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
+    const R = 6371; // Earth radius in km
+    const dLat = (lat2 - lat1) * (Math.PI / 180);
+    const dLon = (lon2 - lon1) * (Math.PI / 180);
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * (Math.PI / 180)) * Math.cos(lat2 * (Math.PI / 180)) *
+      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return Math.round(R * c);
+  };
+
+  const handleSortChange = (newSort: CircleSortOption) => {
+    if (newSort === 'proximity') {
+      if (userLocation) {
+        setSortBy('proximity');
+        setGeoError(null);
+      } else {
+        if (!('geolocation' in navigator)) {
+          setGeoError('HTML5 Geolocation is not supported by your browser.');
+          addToast({
+            type: 'info',
+            title: 'Geolocation Unsupported',
+            message: 'Your browser environment does not support HTML5 Geolocation.'
+          });
+          return;
+        }
+
+        setIsLocating(true);
+        setGeoError(null);
+
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            const loc = {
+              lat: position.coords.latitude,
+              lng: position.coords.longitude
+            };
+            setUserLocation(loc);
+            setSortBy('proximity');
+            setIsLocating(false);
+            addToast({
+              type: 'info',
+              title: 'Current Location Detected',
+              message: `Circles sorted by proximity to your coordinates (${loc.lat.toFixed(1)}°, ${loc.lng.toFixed(1)}°).`
+            });
+          },
+          (error) => {
+            setIsLocating(false);
+            let message = 'Unable to determine your physical location.';
+            if (error.code === error.PERMISSION_DENIED) {
+              message = 'Location permission was denied. Default sorting retained.';
+            } else if (error.code === error.POSITION_UNAVAILABLE) {
+              message = 'Location information is currently unavailable.';
+            } else if (error.code === error.TIMEOUT) {
+              message = 'Location request timed out. Please try again.';
+            }
+            setGeoError(message);
+            setSortBy('default');
+            addToast({
+              type: 'info',
+              title: 'Location Notice',
+              message
+            });
+          },
+          { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 }
+        );
+      }
+    } else {
+      setSortBy(newSort);
+      setGeoError(null);
+    }
+  };
+
   const filteredCircles = circles.filter(c => {
     const matchesFormat = filterFormat === 'all' || c.format === filterFormat;
     const matchesSearch = 
@@ -279,6 +397,22 @@ export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelect
       c.country.toLowerCase().includes(searchQuery.toLowerCase()) ||
       c.topic.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesFormat && matchesSearch;
+  });
+
+  const sortedAndFilteredCircles = [...filteredCircles].sort((a, b) => {
+    if (sortBy === 'members-desc') {
+      return b.membersCount - a.membersCount;
+    }
+    if (sortBy === 'proximity' && userLocation) {
+      const distA = a.coordinates 
+        ? calculateDistanceKm(userLocation.lat, userLocation.lng, a.coordinates.lat, a.coordinates.lng) 
+        : 9999999;
+      const distB = b.coordinates 
+        ? calculateDistanceKm(userLocation.lat, userLocation.lng, b.coordinates.lat, b.coordinates.lng) 
+        : 9999999;
+      return distA - distB;
+    }
+    return 0; // Default order
   });
 
   const openCircleModal = (circle: DialogueCircle, tab: 'overview' | 'agenda' | 'resources' | 'members' | 'metrics' | 'chat' | 'archive' = 'overview') => {
@@ -447,17 +581,75 @@ export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelect
         {/* CIRCLES DIRECTORY GRID */}
         {(viewMode === 'both' || viewMode === 'grid') && (
           <div>
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-serif font-bold text-xl text-[#0A2463]">
-                Registered Community Circles ({filteredCircles.length})
-              </h3>
-              <span className="text-xs text-gray-500">
-                Click any circle to access member chat, discussion archive, or calendar sync
-              </span>
+            {/* Sorting and Summary Control Bar directly above the grid */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 bg-white p-3.5 sm:px-4 sm:py-3 rounded-xl border border-gray-200 shadow-2xs">
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="font-serif font-bold text-lg sm:text-xl text-[#0A2463]">
+                    Registered Community Circles ({sortedAndFilteredCircles.length})
+                  </h3>
+                  {sortBy === 'proximity' && userLocation && (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-sans font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                      <Navigation className="w-3 h-3 text-emerald-600 animate-pulse" />
+                      Proximity Sorted
+                    </span>
+                  )}
+                  {sortBy === 'members-desc' && (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-sans font-bold text-blue-800 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200">
+                      <Users className="w-3 h-3 text-blue-600" />
+                      Member Count (High-to-Low)
+                    </span>
+                  )}
+                </div>
+                <span className="text-xs text-gray-500">
+                  Click any circle to access member chat, discussion archive, or calendar sync
+                </span>
+              </div>
+
+              {/* Sort By Dropdown Control */}
+              <div className="flex items-center gap-2 self-start sm:self-center">
+                <label 
+                  htmlFor="circle-sort-dropdown"
+                  className="text-xs font-sans font-semibold text-gray-600 flex items-center gap-1 shrink-0"
+                >
+                  <ArrowUpDown className="w-3.5 h-3.5 text-[#0A2463]" />
+                  <span>Sort circles:</span>
+                </label>
+                <select
+                  id="circle-sort-dropdown"
+                  value={sortBy}
+                  onChange={(e) => handleSortChange(e.target.value as CircleSortOption)}
+                  disabled={isLocating}
+                  className="text-xs font-sans font-semibold text-[#0A2463] bg-gray-50 hover:bg-gray-100 border border-gray-300 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#1E6091] cursor-pointer shadow-2xs transition-colors"
+                >
+                  <option value="default">Default Order</option>
+                  <option value="members-desc">Member Count (High-to-Low)</option>
+                  <option value="proximity">Proximity to Current Location</option>
+                </select>
+
+                {isLocating && (
+                  <div className="flex items-center gap-1 text-xs text-blue-600 font-sans font-medium animate-pulse">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span className="hidden sm:inline">Locating...</span>
+                  </div>
+                )}
+              </div>
             </div>
 
+            {geoError && (
+              <div className="mb-4 px-3.5 py-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 font-sans flex items-center justify-between">
+                <span>⚠️ {geoError}</span>
+                <button 
+                  onClick={() => setGeoError(null)}
+                  className="text-amber-700 hover:text-amber-950 font-bold ml-2 text-xs"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
+
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredCircles.map((circle) => {
+              {sortedAndFilteredCircles.map((circle) => {
                 const isJoined = joinedCircleIds.includes(circle.id);
                 const isHighlighted = highlightedCircleId === circle.id;
 
@@ -472,7 +664,7 @@ export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelect
                     <div>
                       {/* Card Header & Badges */}
                       <div className="flex items-start justify-between gap-2 mb-3">
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <span className={`text-[11px] font-sans font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
                             circle.format === 'in-person'
                               ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
@@ -487,8 +679,18 @@ export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelect
                               Joined
                             </span>
                           )}
+                          {sortBy === 'proximity' && userLocation && circle.coordinates && (
+                            <span className="text-[10px] font-sans font-bold text-emerald-800 bg-emerald-100/80 px-2 py-0.5 rounded-full border border-emerald-300 flex items-center gap-1">
+                              <Navigation className="w-2.5 h-2.5 text-emerald-700" />
+                              {calculateDistanceKm(userLocation.lat, userLocation.lng, circle.coordinates.lat, circle.coordinates.lng).toLocaleString()} km
+                            </span>
+                          )}
                         </div>
-                        <span className="text-xs font-sans font-semibold text-gray-500">
+                        <span className={`text-xs font-sans font-semibold ${
+                          sortBy === 'members-desc' 
+                            ? 'text-blue-900 bg-blue-100 font-bold px-2 py-0.5 rounded-md border border-blue-200' 
+                            : 'text-gray-500'
+                        }`}>
                           {circle.membersCount}/{circle.maxMembers} Members
                         </span>
                       </div>

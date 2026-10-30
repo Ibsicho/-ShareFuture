@@ -375,3 +375,29 @@ export interface RapidDeploymentPod {
   equipmentProfile: string;
 }
 
+// -------------------------------------------------------------
+// BREAKTHROUGH GROWTH TACTICS & VELOCITY MULTIPLIER INTERFACES
+// -------------------------------------------------------------
+export type TacticCategory =
+  | 'Viral Growth Loop'
+  | 'High-Leverage Asymmetric Power'
+  | 'Radical Gamification & Incentives'
+  | 'Capital Injection Flywheel'
+  | 'Frontier Tech Automation'
+  | 'Cultural & Pop Sovereignty';
+
+export interface BreakthroughGrowthTactic {
+  id: string;
+  title: string;
+  tagline: string;
+  category: TacticCategory;
+  multiplierEffect: string; // e.g. "100x Organic Virality", "10x Capital Conversion"
+  estimatedTimeSavedMonths: number;
+  feasibilityScore: number; // 1-100%
+  executiveDescription: string;
+  howItWorksSteps: string[];
+  immediateActionableNextStep: string;
+  targetKpiAcceleration: { metric: string; standardExpectedDate: string; acceleratedGoalDate: string; accelerationMultiple: string };
+  simulatedStatus: 'ready_to_launch' | 'active_flywheel' | 'high_impact_unlocked';
+}
+

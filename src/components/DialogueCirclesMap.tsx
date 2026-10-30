@@ -60,6 +60,8 @@ export const DialogueCirclesMap: React.FC<DialogueCirclesMapProps> = ({
     };
   }, []);
 
+  const activePopupCircleIdRef = useRef<string | null>(null);
+
   // Update Markers whenever circles or joined states change
   useEffect(() => {
     const map = mapInstanceRef.current;
@@ -159,9 +161,20 @@ export const DialogueCirclesMap: React.FC<DialogueCirclesMapProps> = ({
 
       const marker = L.marker([lat, lng], { icon: customIcon }).addTo(map);
 
-      // Popup Content
+      // Circle Marker Tooltip on hover
+      marker.bindTooltip(
+        `<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 11px; font-weight: 600; color: #0a2463;">
+          <div>${circle.name}</div>
+          <div style="font-size: 10px; font-weight: normal; color: ${isJoined ? '#059669' : '#64748b'}; margin-top: 1px;">
+            ${isJoined ? '✓ Member · Click to manage' : 'Click to view & Join'}
+          </div>
+        </div>`,
+        { direction: 'top', offset: [0, -40] }
+      );
+
+      // Popup Content with Direct Join Button for faster interaction
       const popupHtml = `
-        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; padding: 2px; min-width: 230px; max-width: 280px;">
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; padding: 2px; min-width: 240px; max-width: 290px;">
           <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px;">
             <span style="
               font-size: 9px;
@@ -198,32 +211,56 @@ export const DialogueCirclesMap: React.FC<DialogueCirclesMapProps> = ({
             </div>
           </div>
 
-          <div style="display: flex; gap: 6px; margin-top: 6px;">
-            <button id="map-btn-select-${circle.id}" style="
-              flex: 1;
-              background: #0a2463;
+          <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 6px;">
+            <!-- DIRECT JOIN BUTTON FOR INSTANT INTERACTION -->
+            <button id="map-btn-join-${circle.id}" style="
+              width: 100%;
+              background: ${isJoined ? '#059669' : '#0a2463'};
               color: #ffffff;
-              border: none;
-              padding: 6px 8px;
+              border: 1px solid ${isJoined ? '#047857' : '#071946'};
+              padding: 7px 10px;
               border-radius: 6px;
               font-size: 11px;
-              font-weight: 600;
+              font-weight: 700;
               cursor: pointer;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              gap: 6px;
+              box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+              transition: all 0.15s ease;
             ">
-              ${isJoined ? 'Open Chat & Archive' : 'Details & Join'}
+              ${isJoined ? '<span>✓ Joined Circle</span> <span style="font-size: 10px; font-weight: normal; opacity: 0.9;">(Click to Leave)</span>' : '<span>+ Join Circle</span> <span style="background: #d4a017; color: #0a2463; font-size: 9px; padding: 1px 5px; border-radius: 4px; font-weight: 800;">QUICK</span>'}
             </button>
-            <button id="map-btn-cal-${circle.id}" title="Export .ics calendar" style="
-              background: #f1f5f9;
-              color: #0a2463;
-              border: 1px solid #cbd5e1;
-              padding: 6px 8px;
-              border-radius: 6px;
-              font-size: 11px;
-              font-weight: 600;
-              cursor: pointer;
-            ">
-              📅 .ics
-            </button>
+
+            <!-- Secondary Actions -->
+            <div style="display: flex; gap: 6px;">
+              <button id="map-btn-select-${circle.id}" style="
+                flex: 1;
+                background: #f1f5f9;
+                color: #0a2463;
+                border: 1px solid #cbd5e1;
+                padding: 6px 8px;
+                border-radius: 6px;
+                font-size: 11px;
+                font-weight: 600;
+                cursor: pointer;
+              ">
+                ${isJoined ? 'Open Chat & Logs' : 'View Full Agenda'}
+              </button>
+              <button id="map-btn-cal-${circle.id}" title="Export .ics calendar" style="
+                background: #f1f5f9;
+                color: #0a2463;
+                border: 1px solid #cbd5e1;
+                padding: 6px 8px;
+                border-radius: 6px;
+                font-size: 11px;
+                font-weight: 600;
+                cursor: pointer;
+              ">
+                📅 .ics
+              </button>
+            </div>
           </div>
         </div>
       `;
@@ -232,33 +269,55 @@ export const DialogueCirclesMap: React.FC<DialogueCirclesMapProps> = ({
 
       // Attach DOM events after popup opens
       marker.on('popupopen', () => {
+        activePopupCircleIdRef.current = circle.id;
+        const joinBtn = document.getElementById(`map-btn-join-${circle.id}`);
         const selectBtn = document.getElementById(`map-btn-select-${circle.id}`);
         const calBtn = document.getElementById(`map-btn-cal-${circle.id}`);
 
+        if (joinBtn) {
+          joinBtn.onclick = (e) => {
+            e.stopPropagation();
+            onJoinCircle(circle.id);
+          };
+        }
         if (selectBtn) {
-          selectBtn.onclick = () => {
+          selectBtn.onclick = (e) => {
+            e.stopPropagation();
             onSelectCircle(circle);
           };
         }
         if (calBtn) {
-          calBtn.onclick = () => {
+          calBtn.onclick = (e) => {
+            e.stopPropagation();
             onExportCalendar(circle);
           };
+        }
+      });
+
+      marker.on('popupclose', () => {
+        if (activePopupCircleIdRef.current === circle.id) {
+          activePopupCircleIdRef.current = null;
         }
       });
 
       markersRef.current[circle.id] = marker;
     });
 
-    // If specific circle was selected, center and open popup
-    if (selectedCircleId && markersRef.current[selectedCircleId]) {
+    // If a popup was previously open (e.g. user clicked Join inside the popup), restore it
+    if (activePopupCircleIdRef.current && markersRef.current[activePopupCircleIdRef.current]) {
+      const openMarker = markersRef.current[activePopupCircleIdRef.current];
+      setTimeout(() => {
+        openMarker.openPopup();
+      }, 50);
+    } else if (selectedCircleId && markersRef.current[selectedCircleId]) {
+      // If specific circle was selected, center and open popup
       const activeMarker = markersRef.current[selectedCircleId];
       map.setView(activeMarker.getLatLng(), 6, { animate: true });
       setTimeout(() => {
         activeMarker.openPopup();
       }, 300);
     }
-  }, [circles, joinedCircleIds, selectedCircleId, onSelectCircle, onExportCalendar]);
+  }, [circles, joinedCircleIds, selectedCircleId, onSelectCircle, onExportCalendar, onJoinCircle]);
 
   const handleZoomIn = () => {
     mapInstanceRef.current?.zoomIn();
