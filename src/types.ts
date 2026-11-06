@@ -79,6 +79,24 @@ export interface ProgressMetric {
   source: string;
 }
 
+export interface IndigenousLanguageContent {
+  languageName: string;
+  nativeName: string;
+  code: string;
+  greeting: string;
+  proverb: string;
+  peacePrinciple: string;
+  status: string;
+}
+
+export interface GadaaIndicators {
+  safuuCosmicMoralEthics: string;
+  araaraRestorativeMediation: string;
+  eightYearPowerRotation: string;
+  chaffeeGeneralAssembly: string;
+  siinqeeWomensCouncil: string;
+}
+
 export interface DialogueCircle {
   id: string;
   name: string;
@@ -94,6 +112,14 @@ export interface DialogueCircle {
   contactPerson: string;
   description: string;
   coordinates?: { lat: number; lng: number };
+  indigenousSystem?: string; // e.g., 'Gadaa', 'Ubuntu'
+  gadaaIndicators?: GadaaIndicators;
+  localLanguagePlaceholders?: {
+    afanOromo?: IndigenousLanguageContent;
+    amharic?: IndigenousLanguageContent;
+    afanSomale?: IndigenousLanguageContent;
+    [key: string]: IndigenousLanguageContent | undefined;
+  };
 }
 
 export interface CircleChatMessage {

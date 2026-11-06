@@ -598,6 +598,59 @@ export const PROGRESS_METRICS: ProgressMetric[] = [
 
 export const INITIAL_CIRCLES: DialogueCircle[] = [
   {
+    id: 'circle-addis-ababa',
+    name: 'Addis Ababa Gadaa & Pan-African Council',
+    city: 'Addis Ababa',
+    country: 'Ethiopia',
+    region: 'Horn of Africa (AU Seat & Nile Source)',
+    membersCount: 8,
+    maxMembers: 8,
+    languages: ['Afaan Oromoo', 'Amharic', 'Af-Soomaali', 'Arabic', 'English'],
+    meetingTime: '1st Sunday monthly · 4:00 PM EAT',
+    topic: 'Indigenous Gadaa Democracy, Safuu Moral Ethics & Araara Mediation',
+    format: 'hybrid',
+    contactPerson: 'Dr. Obbo Gemeda & Weizero Rahel Tadesse',
+    description: 'Convened at the diplomatic cradle of Africa (Seat of the African Union, Africa CDC & Source of the Blue Nile). Grounded in the ancient UNESCO-inscribed Gadaa democratic system, practicing "Safuu" (cosmic moral ethics and ecological balance) and "Araara" (traditional elder consensus mediation) to revitalize indigenous African governance for shared global prosperity.',
+    coordinates: { lat: 9.0320, lng: 38.7482 },
+    indigenousSystem: 'Gadaa',
+    gadaaIndicators: {
+      safuuCosmicMoralEthics: 'Safuu — Cosmic moral order, ethical restraint, and sacred ecological reverence for the Blue Nile (Abay).',
+      araaraRestorativeMediation: 'Araara & Jaarsummaa — Restorative dispute resolution by community elders through consensus without retributive harm.',
+      eightYearPowerRotation: '8-Year Term Rotation — Strict periodic and peaceful transfer of leadership across cyclical generational age-grades (Luba).',
+      chaffeeGeneralAssembly: 'Chaffee Assembly — Grassroots direct deliberative legislative council convened under the sacred Oda tree.',
+      siinqeeWomensCouncil: 'Siinqee Institution — Parallel customary checks and balances ensuring women’s rights, moral authority, and conflict veto power.'
+    },
+    localLanguagePlaceholders: {
+      afanOromo: {
+        languageName: 'Afaan Oromoo',
+        nativeName: 'Afaan Oromoo',
+        code: 'om',
+        greeting: 'Akkam jirtu! Baga nagaan gara Koree Marii Finfinnee fi Gamtaa Afrikaa dhuftan.',
+        proverb: 'Nagaan dhangala’aa hin ta’in, nageenyi bu’uura jireenyaati (Let not peace be spilled; peace is the foundation of life).',
+        peacePrinciple: 'Araaraa fi Safuu — Reconciliation through universal moral balance, mutual reverence, and planetary harmony.',
+        status: 'Native Content Active'
+      },
+      amharic: {
+        languageName: 'Amharic',
+        nativeName: 'አማርኛ',
+        code: 'am',
+        greeting: 'ጤና ይስጥልኝ! እንኳን ወደ አዲስ አበባ የውይይትና የሽምግልና ማዕከል በደህና መጡ።',
+        proverb: 'ሰላም ለሁሉም፣ ፍቅርና አንድነት ለጋራ ብልፅግና (Peace for all, love and unity for shared prosperity).',
+        peacePrinciple: 'የእርቅ እና የሽምግልና እሴት — Ancient eldership consensus, restorative brotherhood, and African solidarity.',
+        status: 'Native Content Active'
+      },
+      afanSomale: {
+        languageName: 'Somali',
+        nativeName: 'Af-Soomaali',
+        code: 'so',
+        greeting: 'Iska warran! Ku soo dhowow golaha wada-hadalka iyo nabadda ee Addis Ababa.',
+        proverb: 'Nabad baa naas la nuugo leh (Peace is the nourishing mother that sustains all humanity).',
+        peacePrinciple: 'Xeer iyo Nabad — Customary clan water pacts, shared pastoral commons, and Horn of Africa fraternity.',
+        status: 'Native Content Active'
+      }
+    }
+  },
+  {
     id: 'circle-1',
     name: 'Nairobi Peace Builders',
     city: 'Nairobi',
@@ -611,7 +664,8 @@ export const INITIAL_CIRCLES: DialogueCircle[] = [
     format: 'in-person',
     contactPerson: 'Amara Okafor',
     description: 'A community circle bringing together regional pastoralists, tech youth, and community elders to discuss shared water stewardship and land healing.',
-    coordinates: { lat: -1.2921, lng: 36.8219 }
+    coordinates: { lat: -1.2921, lng: 36.8219 },
+    indigenousSystem: 'Ubuntu & Harambee'
   },
   {
     id: 'circle-2',

@@ -1,6 +1,35 @@
 import { CircleChatMessage, CircleDiscussionArchive } from '../types';
 
 export const INITIAL_CIRCLE_CHATS: Record<string, CircleChatMessage[]> = {
+  'circle-addis-ababa': [
+    {
+      id: 'msg-aa-1',
+      circleId: 'circle-addis-ababa',
+      senderName: 'Dr. Obbo Gemeda',
+      senderRole: 'Hayyuu & Circle Host',
+      content: 'Akkam jirtu hundi keessan! Welcome to the Addis Ababa Gadaa & Pan-African Council at the seat of the African Union and cradle of the Blue Nile (Abay). In the spirit of Safuu (moral ethical restraint) and Araara (restorative elder consensus), our circle explores how indigenous African democratic systems provide blueprints for world peace.',
+      timestamp: 'Yesterday at 2:30 PM',
+      isSelf: false
+    },
+    {
+      id: 'msg-aa-2',
+      circleId: 'circle-addis-ababa',
+      senderName: 'Weizero Rahel Tadesse',
+      senderRole: 'AU Peace & Security Fellow',
+      content: 'Selam everyone! We have confirmed participation from the Africa CDC youth delegates and Nile Basin water stewardship representatives. We will share the bilingual draft charter in Afaan Oromoo, Amharic, Somali, and English.',
+      timestamp: 'Yesterday at 4:15 PM',
+      isSelf: false
+    },
+    {
+      id: 'msg-aa-3',
+      circleId: 'circle-addis-ababa',
+      senderName: 'Ahmed Nur Farah',
+      senderRole: 'Horn of Africa Youth Envoy',
+      content: 'Soomaali waxaan ku leenahay soo dhowow! The integration of traditional pastoral water truce accords with modern satellite riparian monitoring is ready for discussion on Sunday.',
+      timestamp: 'Today at 10:04 AM',
+      isSelf: false
+    }
+  ],
   'circle-1': [
     {
       id: 'msg-1-1',
@@ -64,6 +93,28 @@ export const INITIAL_CIRCLE_CHATS: Record<string, CircleChatMessage[]> = {
 };
 
 export const INITIAL_CIRCLE_ARCHIVES: Record<string, CircleDiscussionArchive[]> = {
+  'circle-addis-ababa': [
+    {
+      id: 'arch-aa-1',
+      circleId: 'circle-addis-ababa',
+      meetingDate: 'August 2026',
+      title: 'Gadaa Democratic Principles, Safuu Moral Restraint & Nile Basin Restorative Accord',
+      topic: 'Indigenous Gadaa Democracy, Safuu Moral Ethics & Araara Mediation',
+      attendeesCount: 8,
+      keyInsights: [
+        'The Gadaa system’s periodic 8-year peaceful power transition and age-grade cohort democracy offer modern constitutionalism a proven model of anti-tyranny governance.',
+        '"Safuu" establishes moral boundaries between humans, nature, and the creator—demanding that shared ecological treasures like the Blue Nile (Abay) be stewarded as sacred commons rather than sovereign monopolies.',
+        '"Araara" (traditional restorative reconciliation via Jaarsummaa / elder consensus) resolves deep historical grievances without humiliation or punitive retributive traps.'
+      ],
+      agreedActions: [
+        'Draft the Addis Ababa Pan-African Declaration on Indigenous Governance and AI Ethical Guardrails.',
+        'Launch cross-border youth dialogues linking Addis Ababa, Nairobi, Cairo, and Khartoum on shared Nile riparian data.',
+        'Publish bilingual audio podcasts in Afaan Oromoo, Amharic, Somali, and Arabic preserving elder conflict resolution wisdom.'
+      ],
+      loggedBy: 'Dr. Obbo Gemeda & Weizero Rahel Tadesse',
+      createdAt: '2026-08-18'
+    }
+  ],
   'circle-1': [
     {
       id: 'arch-1-1',

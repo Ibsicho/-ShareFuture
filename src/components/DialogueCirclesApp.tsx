@@ -5,6 +5,9 @@ import { DialogueCirclesMap } from './DialogueCirclesMap';
 import { CircleDetailsModal } from './CircleDetailsModal';
 import { CheckInModal } from './CheckInModal';
 import { EditCircleModal } from './EditCircleModal';
+import { QuickNotesModal } from './QuickNotesModal';
+import { AIDynamicTranslationBar, TRANSLATION_MAP, HUB_LANGUAGES, detectBrowserHubLanguage } from './AIDynamicTranslationBar';
+import { CircleLanguageDiversityBanner } from './CircleLanguageDiversityBanner';
 import { NotificationToastContainer } from './NotificationToast';
 import { exportCircleToICS } from '../utils/calendarExport';
 import { 
@@ -16,26 +19,30 @@ import {
   Plus, 
   Search, 
   Check, 
-  Sparkles,
-  BookOpen,
-  ArrowRight,
-  Download,
-  Archive,
-  Map as MapIcon,
-  LayoutGrid,
-  Bell,
-  Clock,
-  Layers,
-  CalendarCheck,
-  Coffee,
-  BarChart3,
-  Radio,
-  ArrowUpDown,
-  Navigation,
-  Loader2,
-  QrCode,
-  ShieldCheck,
-  Edit3
+  Sparkles, 
+  BookOpen, 
+  ArrowRight, 
+  Download, 
+  Archive, 
+  Map as MapIcon, 
+  LayoutGrid, 
+  Bell, 
+  BellRing,
+  Clock, 
+  Layers, 
+  CalendarCheck, 
+  Coffee, 
+  BarChart3, 
+  Radio, 
+  ArrowUpDown, 
+  Navigation, 
+  Loader2, 
+  QrCode, 
+  ShieldCheck, 
+  Edit3, 
+  Scan,
+  StickyNote,
+  Languages
 } from 'lucide-react';
 
 interface DialogueCirclesAppProps {
@@ -46,7 +53,27 @@ export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelect
   const [circles, setCircles] = useState<DialogueCircle[]>(() => {
     const saved = localStorage.getItem('shared_future_circles');
     if (saved) {
-      try { return JSON.parse(saved); } catch (e) { /* ignore */ }
+      try { 
+        const parsed: DialogueCircle[] = JSON.parse(saved);
+        const canonicalMap = new Map(INITIAL_CIRCLES.map(ic => [ic.id, ic]));
+        const enriched = parsed.map(p => {
+          const canonical = canonicalMap.get(p.id);
+          if (canonical) {
+            return {
+              ...canonical,
+              ...p,
+              indigenousSystem: canonical.indigenousSystem || p.indigenousSystem,
+              gadaaIndicators: canonical.gadaaIndicators || p.gadaaIndicators,
+              localLanguagePlaceholders: canonical.localLanguagePlaceholders || p.localLanguagePlaceholders
+            };
+          }
+          return p;
+        });
+        const missing = INITIAL_CIRCLES.filter(ic => !enriched.some(p => p.id === ic.id));
+        const merged = [...missing, ...enriched];
+        localStorage.setItem('shared_future_circles', JSON.stringify(merged));
+        return merged;
+      } catch (e) { /* ignore */ }
     }
     return INITIAL_CIRCLES;
   });
@@ -90,6 +117,144 @@ export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelect
     if (selectedCircleForModal?.id === updated.id) {
       setSelectedCircleForModal(updated);
     }
+  };
+
+  // Quick Notes State
+  const [notesCircle, setNotesCircle] = useState<DialogueCircle | null>(null);
+  const [savedNotesMap, setSavedNotesMap] = useState<Record<string, string>>(() => {
+    const map: Record<string, string> = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith('shared_future_note_') && !key.includes('time')) {
+        const circleId = key.replace('shared_future_note_', '');
+        const val = localStorage.getItem(key);
+        if (val) map[circleId] = val;
+      }
+    }
+    return map;
+  });
+
+  const handleSaveNote = (circleId: string, content: string) => {
+    setSavedNotesMap(prev => ({
+      ...prev,
+      [circleId]: content
+    }));
+  };
+
+  // Push Reminders State
+  const [reminderCircleIds, setReminderCircleIds] = useState<string[]>(() => {
+    const saved = localStorage.getItem('shared_future_reminders');
+    if (saved) {
+      try { return JSON.parse(saved); } catch (e) { /* ignore */ }
+    }
+    return ['circle-1'];
+  });
+
+  const handleToggleReminders = async (circle: DialogueCircle) => {
+    const isCurrentlyActive = reminderCircleIds.includes(circle.id);
+    if (isCurrentlyActive) {
+      const updated = reminderCircleIds.filter(id => id !== circle.id);
+      setReminderCircleIds(updated);
+      localStorage.setItem('shared_future_reminders', JSON.stringify(updated));
+      addToast({
+        type: 'info',
+        title: 'Reminders Disabled',
+        message: `Turned off browser reminders for ${circle.name}.`,
+        circleName: circle.name
+      });
+      return;
+    }
+
+    // Check HTML5 Notifications API
+    if (!('Notification' in window)) {
+      addToast({
+        type: 'info',
+        title: 'Browser Notifications Unavailable',
+        message: 'Your browser environment does not support the Web Push Notifications API.',
+        circleName: circle.name
+      });
+      return;
+    }
+
+    let permission = Notification.permission;
+    if (permission === 'default') {
+      try {
+        permission = await Notification.requestPermission();
+      } catch (e) {
+        // ignore
+      }
+    }
+
+    if (permission === 'granted') {
+      const updated = [...reminderCircleIds, circle.id];
+      setReminderCircleIds(updated);
+      localStorage.setItem('shared_future_reminders', JSON.stringify(updated));
+
+      try {
+        new Notification(`🔔 Meeting Reminder Active: ${circle.name}`, {
+          body: `Push reminders configured for ${circle.meetingTime} (${circle.city}, ${circle.country}).`,
+          icon: '/favicon.ico'
+        });
+      } catch (e) {
+        // ignore in iframe restriction
+      }
+
+      addToast({
+        type: 'join',
+        title: 'Meeting Reminders Activated! 🔔',
+        message: `Browser push notifications set for ${circle.name}. You'll be alerted 24h & 1h prior to sessions.`,
+        circleName: circle.name
+      });
+    } else {
+      addToast({
+        type: 'info',
+        title: 'Notification Permission Denied',
+        message: 'Notifications are blocked in browser preferences. Enable notifications in your site settings to receive reminders.',
+        circleName: circle.name
+      });
+    }
+  };
+
+  // AI Dynamic Multilingual Translation State
+  const [currentLanguage, setCurrentLanguage] = useState<string>(() => {
+    const saved = localStorage.getItem('shared_future_dialogue_lang');
+    if (saved) return saved;
+    const detected = detectBrowserHubLanguage();
+    if (detected) return detected.code;
+    return 'en';
+  });
+  const [isBilingualMode, setIsBilingualMode] = useState<boolean>(() => {
+    return localStorage.getItem('shared_future_bilingual_mode') === 'true';
+  });
+
+  const handleLanguageChange = (langCode: string) => {
+    setCurrentLanguage(langCode);
+    localStorage.setItem('shared_future_dialogue_lang', langCode);
+    const langObj = HUB_LANGUAGES.find(l => l.code === langCode);
+    addToast({
+      type: 'info',
+      title: 'AI Translation Switched',
+      message: `Language adjusted to ${langObj?.nativeName || langCode} (${langObj?.hub || 'Global'}). Dynamic real-time translation active.`
+    });
+  };
+
+  const handleToggleBilingual = () => {
+    setIsBilingualMode(prev => {
+      const next = !prev;
+      localStorage.setItem('shared_future_bilingual_mode', String(next));
+      return next;
+    });
+  };
+
+  // Translation helper function
+  const t = (text: string): string => {
+    if (currentLanguage === 'en') return text;
+    const translated = TRANSLATION_MAP[currentLanguage]?.[text];
+    if (!translated) return text;
+    if (isBilingualMode) {
+      return `${translated} • ${text}`;
+    }
+    return translated;
   };
 
   // Sorting & Geolocation State
@@ -466,6 +631,14 @@ export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelect
           </div>
         </div>
 
+        {/* AI Real-Time Dynamic Translation Bar across 8+ Global Hub Languages */}
+        <AIDynamicTranslationBar
+          currentLanguage={currentLanguage}
+          onLanguageChange={handleLanguageChange}
+          isBilingualMode={isBilingualMode}
+          onToggleBilingual={handleToggleBilingual}
+        />
+
         {/* 6-Person Rule & Stats Callout Banner */}
         <div className="bg-white border border-gray-200 rounded-2xl p-5 mb-8 shadow-xs flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-4">
@@ -493,6 +666,13 @@ export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelect
             </div>
           </div>
         </div>
+
+        {/* Linguistic Pluralism & Language Distribution Diversity Banner (Recharts) */}
+        <CircleLanguageDiversityBanner
+          circles={circles}
+          onStartCircle={() => setIsCreatingCircle(true)}
+          currentLanguage={currentLanguage}
+        />
 
         {/* View Mode Switch & Controls Bar */}
         <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 mb-6">
@@ -652,6 +832,7 @@ export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelect
               {sortedAndFilteredCircles.map((circle) => {
                 const isJoined = joinedCircleIds.includes(circle.id);
                 const isHighlighted = highlightedCircleId === circle.id;
+                const isHost = isCircleHost(circle);
 
                 return (
                   <div
@@ -674,9 +855,22 @@ export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelect
                           }`}>
                             {circle.format}
                           </span>
+                          {/* Host status badge with ShieldCheck icon */}
+                          {isHost && (
+                            <span className="text-[10px] font-bold text-amber-900 bg-amber-100/90 px-2 py-0.5 rounded-full border border-amber-300 flex items-center gap-1 shadow-2xs">
+                              <ShieldCheck className="w-3 h-3 text-amber-700" />
+                              <span>Host</span>
+                            </span>
+                          )}
                           {isJoined && (
                             <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100/70 px-2 py-0.5 rounded-full border border-emerald-300">
                               Joined
+                            </span>
+                          )}
+                          {circle.indigenousSystem && (
+                            <span className="text-[10px] font-bold text-amber-900 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-300 flex items-center gap-1 shadow-2xs">
+                              <Sparkles className="w-2.5 h-2.5 text-amber-600" />
+                              <span>{circle.indigenousSystem}</span>
                             </span>
                           )}
                           {sortBy === 'proximity' && userLocation && circle.coordinates && (
@@ -686,13 +880,25 @@ export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelect
                             </span>
                           )}
                         </div>
-                        <span className={`text-xs font-sans font-semibold ${
-                          sortBy === 'members-desc' 
-                            ? 'text-blue-900 bg-blue-100 font-bold px-2 py-0.5 rounded-md border border-blue-200' 
-                            : 'text-gray-500'
-                        }`}>
-                          {circle.membersCount}/{circle.maxMembers} Members
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          {isHost && (
+                            <button
+                              onClick={() => setEditingCircle(circle)}
+                              title="Edit Circle Settings (Host)"
+                              className="text-[10px] font-sans font-bold text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-md flex items-center gap-1 transition-colors"
+                            >
+                              <Edit3 className="w-3 h-3 text-amber-700" />
+                              <span>Edit</span>
+                            </button>
+                          )}
+                          <span className={`text-xs font-sans font-semibold ${
+                            sortBy === 'members-desc' 
+                              ? 'text-blue-900 bg-blue-100 font-bold px-2 py-0.5 rounded-md border border-blue-200' 
+                              : 'text-gray-500'
+                          }`}>
+                            {circle.membersCount}/{circle.maxMembers} Members
+                          </span>
+                        </div>
                       </div>
 
                       {/* Circle Title */}
@@ -716,6 +922,22 @@ export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelect
                         {circle.description}
                       </p>
 
+                      {/* Indigenous Cultural Governance Highlight */}
+                      {circle.indigenousSystem && (
+                        <div 
+                          onClick={() => openCircleModal(circle, 'overview')}
+                          className="mt-3 p-2 rounded-xl bg-gradient-to-r from-amber-50/90 to-orange-50/70 border border-amber-200/90 flex items-center justify-between text-[11px] cursor-pointer hover:border-amber-400 transition-colors shadow-2xs"
+                        >
+                          <div className="flex items-center gap-1.5 text-amber-950 font-semibold truncate">
+                            <Sparkles className="w-3.5 h-3.5 text-[#D4A017] shrink-0" />
+                            <span className="truncate">Indigenous Model: <strong>{circle.indigenousSystem}</strong></span>
+                          </div>
+                          <span className="text-[10px] font-bold text-amber-900 bg-white/90 px-1.5 py-0.5 rounded border border-amber-200 shrink-0">
+                            {circle.id === 'circle-addis-ababa' ? 'Gadaa Indicators & Languages' : 'Cultural Governance'}
+                          </span>
+                        </div>
+                      )}
+
                       {/* Meeting Cadence & Topic Box */}
                       <div className="mt-4 p-3 rounded-xl bg-[#FBFBFA] border border-gray-100 space-y-1.5 text-xs font-sans">
                         <div className="flex items-center justify-between gap-1 text-[#0A2463] font-semibold">
@@ -723,28 +945,43 @@ export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelect
                             <Calendar className="w-3.5 h-3.5 text-[#D4A017] shrink-0" />
                             <span className="truncate">{circle.meetingTime}</span>
                           </div>
-                          {/* Calendar Export Button right on the card */}
-                          <button
-                            onClick={() => handleExportCalendar(circle)}
-                            title="Export meeting time to personal calendar (.ics)"
-                            className="p-1 text-gray-400 hover:text-[#0A2463] hover:bg-gray-100 rounded transition-colors"
-                          >
-                            <Download className="w-3.5 h-3.5 text-blue-600" />
-                          </button>
+                          
+                          <div className="flex items-center gap-1">
+                            {/* Calendar Export Button */}
+                            <button
+                              onClick={() => handleExportCalendar(circle)}
+                              title="Export meeting time to personal calendar (.ics)"
+                              className="p-1 text-gray-400 hover:text-[#0A2463] hover:bg-gray-100 rounded transition-colors"
+                            >
+                              <Download className="w-3.5 h-3.5 text-blue-600" />
+                            </button>
+                          </div>
                         </div>
                         <div className="text-[11px] text-[#2D6A4F] font-medium truncate">
-                          Focus: {circle.topic}
+                          {t('Focus')}: {t(circle.topic)}
                         </div>
                       </div>
 
+                      {/* QR Code Attendance Scanner Button on Card */}
+                      <div className="mt-3">
+                        <button
+                          onClick={() => setCheckInCircle(circle)}
+                          title="Open camera to scan member check-in QR codes"
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-semibold flex items-center justify-center gap-1.5 text-[11px] transition-colors border border-emerald-300/80 shadow-2xs"
+                        >
+                          <Scan className="w-3.5 h-3.5 text-emerald-700" />
+                          <span>{t('Scan Member QR Code (Check-in)')}</span>
+                        </button>
+                      </div>
+
                       {/* Member Feature Shortcuts: Agenda, Chat & Archive */}
-                      <div className="mt-3 space-y-1.5 pt-2 border-t border-gray-100 text-xs">
+                      <div className="mt-2 space-y-1.5 pt-2 border-t border-gray-100 text-xs">
                         <button
                           onClick={() => openCircleModal(circle, 'agenda')}
                           className="w-full px-2.5 py-1.5 rounded-lg bg-blue-50/90 hover:bg-blue-100 text-blue-900 font-semibold flex items-center justify-center gap-1.5 text-[11px] transition-colors border border-blue-200/70"
                         >
                           <CalendarCheck className="w-3.5 h-3.5 text-blue-600" />
-                          <span>Upcoming Agenda &amp; Points</span>
+                          <span>{t('Upcoming Agenda & Points')}</span>
                         </button>
                         <div className="grid grid-cols-5 gap-1">
                           <button
@@ -753,7 +990,7 @@ export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelect
                             title="Circle members & 1-on-1 virtual coffee"
                           >
                             <Coffee className="w-3 h-3 text-amber-700" />
-                            <span>Coffee</span>
+                            <span>{t('Coffee')}</span>
                           </button>
                           <button
                             onClick={() => openCircleModal(circle, 'resources')}
@@ -761,7 +998,7 @@ export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelect
                             title="Open circle resource library"
                           >
                             <BookOpen className="w-3 h-3 text-emerald-600" />
-                            <span>Library</span>
+                            <span>{t('Library')}</span>
                           </button>
                           <button
                             onClick={() => openCircleModal(circle, 'metrics')}
@@ -769,61 +1006,130 @@ export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelect
                             title="Circle metrics & attendance frequency"
                           >
                             <BarChart3 className="w-3 h-3 text-blue-700" />
-                            <span>Metrics</span>
+                            <span>{t('Metrics')}</span>
                           </button>
                           <button
                             onClick={() => openCircleModal(circle, 'chat')}
                             className="px-1 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-900 font-semibold flex items-center justify-center gap-0.5 text-[10px] transition-colors"
                           >
                             <MessageSquare className="w-3 h-3 text-indigo-600" />
-                            <span>Chat</span>
+                            <span>{t('Chat')}</span>
                           </button>
                           <button
                             onClick={() => openCircleModal(circle, 'archive')}
                             className="px-1 py-1.5 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-900 font-semibold flex items-center justify-center gap-0.5 text-[10px] transition-colors"
                           >
                             <Archive className="w-3 h-3 text-purple-600" />
-                            <span>Logs</span>
+                            <span>{t('Logs')}</span>
                           </button>
                         </div>
                       </div>
                     </div>
 
-                    {/* Card Footer: Host & Join Button & Calendar Export */}
-                    <div className="mt-4 pt-4 border-t border-gray-100 flex items-center justify-between gap-2">
-                      <button
-                        onClick={() => handleExportCalendar(circle)}
-                        title="Export to Calendar (.ics)"
-                        className="px-2.5 py-1.5 rounded-lg border border-gray-200 hover:border-gray-300 text-gray-700 text-xs font-semibold flex items-center gap-1 transition-colors hover:bg-gray-50"
-                      >
-                        <Calendar className="w-3.5 h-3.5 text-[#D4A017]" />
-                        <span>.ics</span>
-                      </button>
+                    {/* Card Footer: Calendar Export, Check-in, Get Reminders, Quick Notes, Host Edit, Details & Join */}
+                    <div className="mt-4 pt-4 border-t border-gray-100 flex flex-col gap-2.5">
+                      {/* Top Action Row: Check-in, Reminders, Quick Notes & .ics */}
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {/* Check-in button */}
+                          <button
+                            onClick={() => setCheckInCircle(circle)}
+                            title="Verify in-person meeting attendance with QR pass"
+                            className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-bold flex items-center gap-1 transition-colors shadow-2xs"
+                          >
+                            <QrCode className="w-3.5 h-3.5 text-emerald-700" />
+                            <span>{t('Check-in')}</span>
+                          </button>
 
-                      <div className="flex items-center gap-2">
+                          {/* Get Reminders Button (Browser Push Notifications Toggle) */}
+                          <button
+                            onClick={() => handleToggleReminders(circle)}
+                            title={reminderCircleIds.includes(circle.id) ? "Disable push reminders for this circle" : "Enable browser push notifications for upcoming sessions"}
+                            className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1 transition-all shadow-2xs ${
+                              reminderCircleIds.includes(circle.id)
+                                ? 'bg-blue-50 hover:bg-blue-100 border-blue-300 text-blue-900 font-bold'
+                                : 'bg-white hover:bg-gray-50 border-gray-200 hover:border-gray-300 text-gray-700'
+                            }`}
+                          >
+                            {reminderCircleIds.includes(circle.id) ? (
+                              <>
+                                <BellRing className="w-3.5 h-3.5 text-blue-700 animate-pulse" />
+                                <span>{t('Reminders On')}</span>
+                              </>
+                            ) : (
+                              <>
+                                <Bell className="w-3.5 h-3.5 text-[#1E6091]" />
+                                <span>{t('Get Reminders')}</span>
+                              </>
+                            )}
+                          </button>
+
+                          {/* Quick Notes Button (Private Takeaways overlay persisted to localStorage) */}
+                          <button
+                            onClick={() => setNotesCircle(circle)}
+                            title="Open private meeting takeaways & reflections for this circle"
+                            className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1 transition-colors shadow-2xs ${
+                              savedNotesMap[circle.id]?.trim()
+                                ? 'bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-900 font-bold'
+                                : 'bg-white hover:bg-gray-50 border-gray-200 hover:border-gray-300 text-gray-700'
+                            }`}
+                          >
+                            <StickyNote className={`w-3.5 h-3.5 ${savedNotesMap[circle.id]?.trim() ? 'text-amber-700' : 'text-amber-600'}`} />
+                            <span>{savedNotesMap[circle.id]?.trim() ? `${t('Quick Notes')} ✓` : t('Quick Notes')}</span>
+                          </button>
+                        </div>
+
+                        {/* Calendar export icon */}
                         <button
-                          onClick={() => openCircleModal(circle, 'overview')}
-                          className="text-xs text-gray-500 hover:text-[#0A2463] font-semibold px-2 py-1"
+                          onClick={() => handleExportCalendar(circle)}
+                          title="Export to Calendar (.ics)"
+                          className="px-2 py-1.5 rounded-lg border border-gray-200 hover:border-gray-300 text-gray-700 text-xs font-semibold flex items-center gap-1 transition-colors hover:bg-gray-50"
                         >
-                          Details
+                          <Calendar className="w-3.5 h-3.5 text-[#D4A017]" />
+                          <span>.ics</span>
                         </button>
-                        <button
-                          onClick={() => handleJoinToggle(circle.id)}
-                          className={`px-3.5 py-1.5 rounded-lg text-xs font-sans font-bold transition-all flex items-center gap-1.5 ${
-                            isJoined
-                              ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 hover:bg-emerald-200'
-                              : 'bg-[#0A2463] text-white hover:bg-[#1E6091]'
-                          }`}
-                        >
-                          {isJoined ? (
-                            <>
-                              <Check className="w-3.5 h-3.5 text-emerald-700" />
-                              Joined
-                            </>
-                          ) : (
-                            'Join Circle'
+                      </div>
+
+                      {/* Bottom Action Row: Host Admin, Details, Join */}
+                      <div className="flex items-center justify-between pt-1 border-t border-gray-100/70">
+                        <div>
+                          {isHost && (
+                            <button
+                              onClick={() => setEditingCircle(circle)}
+                              title="Edit Circle Details (Host)"
+                              className="px-2.5 py-1 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold flex items-center gap-1 transition-colors"
+                            >
+                              <Edit3 className="w-3 h-3 text-amber-700" />
+                              <span>Edit Circle</span>
+                            </button>
                           )}
-                        </button>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => openCircleModal(circle, 'overview')}
+                            className="text-xs text-gray-500 hover:text-[#0A2463] font-semibold px-2 py-1"
+                          >
+                            {t('Details')}
+                          </button>
+                          <button
+                            onClick={() => handleJoinToggle(circle.id)}
+                            className={`px-3.5 py-1.5 rounded-lg text-xs font-sans font-bold transition-all flex items-center gap-1.5 ${
+                              isJoined
+                                ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 hover:bg-emerald-200'
+                                : 'bg-[#0A2463] text-white hover:bg-[#1E6091]'
+                            }`}
+                          >
+                            {isJoined ? (
+                              <>
+                                <Check className="w-3.5 h-3.5 text-emerald-700" />
+                                {t('Joined')}
+                              </>
+                            ) : (
+                              t('Join Circle')
+                            )}
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -979,6 +1285,36 @@ export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelect
             onClose={() => setSelectedCircleForModal(null)}
             onJoinToggle={handleJoinToggle}
             onMeetingTimeUpdated={handleMeetingTimeUpdated}
+            onShowToast={addToast}
+          />
+        )}
+
+        {/* Meeting Check-In & QR Code Attendance Verification Modal */}
+        {checkInCircle && (
+          <CheckInModal
+            circle={checkInCircle}
+            isHost={isCircleHost(checkInCircle)}
+            onClose={() => setCheckInCircle(null)}
+            onShowToast={addToast}
+          />
+        )}
+
+        {/* Edit Circle Modal (Host Admin) */}
+        {editingCircle && (
+          <EditCircleModal
+            circle={editingCircle}
+            onClose={() => setEditingCircle(null)}
+            onSaveCircle={handleSaveEditedCircle}
+            onShowToast={addToast}
+          />
+        )}
+
+        {/* Private Takeaways Quick Notes Modal */}
+        {notesCircle && (
+          <QuickNotesModal
+            circle={notesCircle}
+            onClose={() => setNotesCircle(null)}
+            onSaveNote={handleSaveNote}
             onShowToast={addToast}
           />
         )}

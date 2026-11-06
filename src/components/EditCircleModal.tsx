@@ -42,6 +42,7 @@ export const EditCircleModal: React.FC<EditCircleModalProps> = ({
   const [description, setDescription] = useState(circle.description);
   const [maxMembers, setMaxMembers] = useState(circle.maxMembers || 8);
   const [languageInput, setLanguageInput] = useState(circle.languages.join(', '));
+  const [indigenousSystem, setIndigenousSystem] = useState(circle.indigenousSystem || '');
   const [validationError, setValidationError] = useState<string | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -67,7 +68,8 @@ export const EditCircleModal: React.FC<EditCircleModalProps> = ({
       contactPerson: contactPerson.trim(),
       description: description.trim(),
       maxMembers: Number(maxMembers) || 8,
-      languages: updatedLanguages.length > 0 ? updatedLanguages : circle.languages
+      languages: updatedLanguages.length > 0 ? updatedLanguages : circle.languages,
+      indigenousSystem: indigenousSystem.trim() || undefined
     };
 
     onSaveCircle(updated);
@@ -242,6 +244,23 @@ export const EditCircleModal: React.FC<EditCircleModalProps> = ({
               value={languageInput}
               onChange={(e) => setLanguageInput(e.target.value)}
               placeholder="e.g. English, Swahili, French"
+              className="w-full px-3 py-2 text-xs font-sans bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E6091]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-sans font-bold text-[#0A2463] mb-1 flex items-center justify-between">
+              <span className="flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                <span>Indigenous Governance System (Optional)</span>
+              </span>
+              <span className="text-[10px] text-gray-500 font-normal">e.g. Gadaa, Ubuntu</span>
+            </label>
+            <input
+              type="text"
+              value={indigenousSystem}
+              onChange={(e) => setIndigenousSystem(e.target.value)}
+              placeholder="e.g. Gadaa, Ubuntu, Sumak Kawsay"
               className="w-full px-3 py-2 text-xs font-sans bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E6091]"
             />
           </div>

@@ -30,7 +30,8 @@ import {
   Coffee,
   BarChart3,
   Radio,
-  Film
+  Film,
+  Languages
 } from 'lucide-react';
 
 interface CircleDetailsModalProps {
@@ -243,6 +244,12 @@ export const CircleDetailsModal: React.FC<CircleDetailsModalProps> = ({
               <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/10 text-[#A8DADC] border border-white/20">
                 {circle.format} Circle
               </span>
+              {circle.indigenousSystem && (
+                <span className="text-[10px] font-bold text-amber-300 bg-amber-950/70 px-2.5 py-0.5 rounded-full border border-amber-400/50 flex items-center gap-1 shadow-2xs">
+                  <Sparkles className="w-3 h-3 text-[#D4A017]" />
+                  <span>Indigenous System: {circle.indigenousSystem}</span>
+                </span>
+              )}
               <span className="text-xs text-white/80 flex items-center gap-1">
                 <Users className="w-3.5 h-3.5 text-[#D4A017]" />
                 {circle.membersCount}/{circle.maxMembers} Members
@@ -518,6 +525,189 @@ export const CircleDetailsModal: React.FC<CircleDetailsModalProps> = ({
                   <span className="font-semibold text-gray-800 text-sm mt-0.5 block">{circle.languages.join(', ')}</span>
                 </div>
               </div>
+
+              {/* Cultural Governance Model & Indigenous System Section */}
+              {circle.indigenousSystem && (
+                <div className="border border-amber-300 bg-gradient-to-br from-amber-50/90 via-white to-orange-50/60 p-5 rounded-2xl shadow-xs space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-amber-200">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-600 to-amber-700 text-white flex items-center justify-center shadow-xs shrink-0">
+                        <Sparkles className="w-5 h-5 text-amber-200" />
+                      </div>
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h4 className="font-serif font-bold text-base text-amber-950">
+                            Cultural Governance Model: {circle.indigenousSystem}
+                          </h4>
+                          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 border border-amber-300">
+                            Indigenous Democracy
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-amber-800 mt-0.5">
+                          Ancient constitutional checks, moral restraint, and elder consensus providing authentic models for world peace.
+                        </p>
+                      </div>
+                    </div>
+                    {circle.id === 'circle-addis-ababa' && (
+                      <span className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-[#0A2463] text-white shrink-0 shadow-2xs">
+                        UNESCO Inscribed Intangible Heritage
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Key Indicators for Gadaa System */}
+                  {circle.gadaaIndicators && (
+                    <div className="space-y-2">
+                      <h5 className="font-bold text-xs text-amber-950 uppercase tracking-wider flex items-center gap-1.5">
+                        <span>🏛️</span>
+                        <span>Key Indicators of the Gadaa System &amp; Moral Order</span>
+                      </h5>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+                        <div className="p-3 rounded-xl bg-white border border-amber-200/90 shadow-2xs space-y-1">
+                          <div className="font-bold text-amber-900 flex items-center justify-between">
+                            <span>Safuu (Moral Ethics &amp; Cosmic Law)</span>
+                            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">Cosmic Balance</span>
+                          </div>
+                          <p className="text-[11px] text-gray-700 leading-relaxed">
+                            {circle.gadaaIndicators.safuuCosmicMoralEthics}
+                          </p>
+                        </div>
+
+                        <div className="p-3 rounded-xl bg-white border border-amber-200/90 shadow-2xs space-y-1">
+                          <div className="font-bold text-amber-900 flex items-center justify-between">
+                            <span>Araara &amp; Jaarsummaa (Mediation)</span>
+                            <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.2 rounded border border-indigo-200">Elder Consensus</span>
+                          </div>
+                          <p className="text-[11px] text-gray-700 leading-relaxed">
+                            {circle.gadaaIndicators.araaraRestorativeMediation}
+                          </p>
+                        </div>
+
+                        <div className="p-3 rounded-xl bg-white border border-amber-200/90 shadow-2xs space-y-1">
+                          <div className="font-bold text-amber-900 flex items-center justify-between">
+                            <span>Periodic Power Rotation (8-Year Luba)</span>
+                            <span className="text-[10px] font-bold text-blue-700 bg-blue-50 px-1.5 py-0.2 rounded border border-blue-200">Cyclical Transition</span>
+                          </div>
+                          <p className="text-[11px] text-gray-700 leading-relaxed">
+                            {circle.gadaaIndicators.eightYearPowerRotation}
+                          </p>
+                        </div>
+
+                        <div className="p-3 rounded-xl bg-white border border-amber-200/90 shadow-2xs space-y-1">
+                          <div className="font-bold text-amber-900 flex items-center justify-between">
+                            <span>Siinqee &amp; Chaffee Assembly</span>
+                            <span className="text-[10px] font-bold text-rose-700 bg-rose-50 px-1.5 py-0.2 rounded border border-rose-200">Checks &amp; Balances</span>
+                          </div>
+                          <p className="text-[11px] text-gray-700 leading-relaxed">
+                            {circle.gadaaIndicators.siinqeeWomensCouncil}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Local Language Content Placeholders (Afan Oromo, Amharic, Afan Somale) */}
+                  {circle.localLanguagePlaceholders && (
+                    <div className="pt-3 border-t border-amber-200/80 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <h5 className="font-bold text-xs text-amber-950 uppercase tracking-wider flex items-center gap-1.5">
+                          <Languages className="w-3.5 h-3.5 text-amber-700" />
+                          <span>Local Language Content Support (Horn of Africa Hub)</span>
+                        </h5>
+                        <span className="text-[10px] font-mono font-bold text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-full border border-amber-300">
+                          Dynamic Trilingual Placeholders
+                        </span>
+                      </div>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        {/* Afan Oromo Placeholder */}
+                        {circle.localLanguagePlaceholders.afanOromo && (
+                          <div className="p-3.5 rounded-xl bg-white border border-amber-200 shadow-2xs space-y-2 flex flex-col justify-between">
+                            <div>
+                              <div className="flex items-center justify-between gap-1 mb-1.5">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="text-sm">🇪🇹</span>
+                                  <span className="font-bold text-xs text-[#0A2463]">Afaan Oromoo</span>
+                                </div>
+                                <span className="text-[9px] font-bold uppercase px-1.5 py-0.2 rounded bg-amber-100 text-amber-900 border border-amber-200">
+                                  Gadaa Heritage
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-gray-800 font-medium italic mb-2 bg-amber-50/60 p-2 rounded-lg border border-amber-100 leading-relaxed">
+                                &ldquo;{circle.localLanguagePlaceholders.afanOromo.proverb}&rdquo;
+                              </p>
+                              <div className="space-y-1 text-[11px] text-gray-600">
+                                <p><strong className="text-gray-800">Simannaa:</strong> {circle.localLanguagePlaceholders.afanOromo.greeting}</p>
+                                <p><strong className="text-gray-800">Heera:</strong> {circle.localLanguagePlaceholders.afanOromo.peacePrinciple}</p>
+                              </div>
+                            </div>
+                            <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-[10px] text-emerald-700 font-bold">
+                              <span>✓ Local Support Active</span>
+                              <span className="font-mono bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">om-ET</span>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Amharic Placeholder */}
+                        {circle.localLanguagePlaceholders.amharic && (
+                          <div className="p-3.5 rounded-xl bg-white border border-amber-200 shadow-2xs space-y-2 flex flex-col justify-between">
+                            <div>
+                              <div className="flex items-center justify-between gap-1 mb-1.5">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="text-sm">🇪🇹</span>
+                                  <span className="font-bold text-xs text-[#0A2463]">አማርኛ (Amharic)</span>
+                                </div>
+                                <span className="text-[9px] font-bold uppercase px-1.5 py-0.2 rounded bg-blue-100 text-blue-900 border border-blue-200">
+                                  AU Host Seat
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-gray-800 font-medium italic mb-2 bg-blue-50/60 p-2 rounded-lg border border-blue-100 leading-relaxed">
+                                &ldquo;{circle.localLanguagePlaceholders.amharic.proverb}&rdquo;
+                              </p>
+                              <div className="space-y-1 text-[11px] text-gray-600">
+                                <p><strong className="text-gray-800">ሰላምታ:</strong> {circle.localLanguagePlaceholders.amharic.greeting}</p>
+                                <p><strong className="text-gray-800">መርህ:</strong> {circle.localLanguagePlaceholders.amharic.peacePrinciple}</p>
+                              </div>
+                            </div>
+                            <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-[10px] text-emerald-700 font-bold">
+                              <span>✓ Local Support Active</span>
+                              <span className="font-mono bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">am-ET</span>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Afan Somale Placeholder */}
+                        {circle.localLanguagePlaceholders.afanSomale && (
+                          <div className="p-3.5 rounded-xl bg-white border border-amber-200 shadow-2xs space-y-2 flex flex-col justify-between">
+                            <div>
+                              <div className="flex items-center justify-between gap-1 mb-1.5">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="text-sm">🇸🇴</span>
+                                  <span className="font-bold text-xs text-[#0A2463]">Af-Soomaali</span>
+                                </div>
+                                <span className="text-[9px] font-bold uppercase px-1.5 py-0.2 rounded bg-teal-100 text-teal-900 border border-teal-200">
+                                  Horn Commons
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-gray-800 font-medium italic mb-2 bg-teal-50/60 p-2 rounded-lg border border-teal-100 leading-relaxed">
+                                &ldquo;{circle.localLanguagePlaceholders.afanSomale.proverb}&rdquo;
+                              </p>
+                              <div className="space-y-1 text-[11px] text-gray-600">
+                                <p><strong className="text-gray-800">Salaan:</strong> {circle.localLanguagePlaceholders.afanSomale.greeting}</p>
+                                <p><strong className="text-gray-800">Xeer:</strong> {circle.localLanguagePlaceholders.afanSomale.peacePrinciple}</p>
+                              </div>
+                            </div>
+                            <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-[10px] text-emerald-700 font-bold">
+                              <span>✓ Local Support Active</span>
+                              <span className="font-mono bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">so-SO</span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Chatham House Rule Callout */}
               <div className="border border-amber-200 bg-amber-50/60 p-4 rounded-xl flex items-start gap-3">

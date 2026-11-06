@@ -194,6 +194,12 @@ export const DialogueCirclesMap: React.FC<DialogueCirclesMapProps> = ({
             ${circle.name}
           </h4>
 
+          ${circle.indigenousSystem ? `
+            <div style="font-size: 10px; font-weight: 700; color: #92400e; background: #fffbeb; padding: 2px 6px; border-radius: 4px; border: 1px solid #fde68a; margin-bottom: 5px; display: inline-flex; align-items: center; gap: 4px;">
+              <span>✨ System: ${circle.indigenousSystem}</span>
+            </div>
+          ` : ''}
+
           <div style="font-size: 11px; color: #4b5563; margin-bottom: 6px; display: flex; align-items: center; gap: 4px;">
             <span>📍 ${circle.city}, ${circle.country}</span>
           </div>
