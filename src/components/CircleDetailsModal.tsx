@@ -7,6 +7,7 @@ import { ResourceLibrary } from './ResourceLibrary';
 import { CircleMembersView } from './CircleMembersView';
 import { CircleMetricsSection } from './CircleMetricsSection';
 import { MeetingRecorderModal } from './MeetingRecorderModal';
+import { TranscriptSummarizerModal } from './TranscriptSummarizerModal';
 import { 
   X, 
   Users, 
@@ -31,7 +32,8 @@ import {
   BarChart3,
   Radio,
   Film,
-  Languages
+  Languages,
+  FileUp
 } from 'lucide-react';
 
 interface CircleDetailsModalProps {
@@ -60,6 +62,8 @@ export const CircleDetailsModal: React.FC<CircleDetailsModalProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<'overview' | 'agenda' | 'resources' | 'members' | 'metrics' | 'chat' | 'archive'>(initialTab);
   const [isRecordingModalOpen, setIsRecordingModalOpen] = useState(false);
+  const [isTranscriptModalOpen, setIsTranscriptModalOpen] = useState(false);
+  const [agendaRefreshKey, setAgendaRefreshKey] = useState(0);
 
   // Chat State
   const [messages, setMessages] = useState<CircleChatMessage[]>(() => {
@@ -785,6 +789,7 @@ export const CircleDetailsModal: React.FC<CircleDetailsModalProps> = ({
           {/* TAB 2: UPCOMING RECURRING AGENDA */}
           {activeTab === 'agenda' && (
             <CircleAgendaView
+              key={agendaRefreshKey}
               circle={circle}
               isJoined={isJoined}
               onJoinCircle={() => {
@@ -797,6 +802,7 @@ export const CircleDetailsModal: React.FC<CircleDetailsModalProps> = ({
                 });
               }}
               onShowToast={onShowToast}
+              onOpenTranscriptUpload={() => setIsTranscriptModalOpen(true)}
             />
           )}
 
@@ -986,7 +992,15 @@ export const CircleDetailsModal: React.FC<CircleDetailsModalProps> = ({
                         {archives.length} archived sessions recorded
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        onClick={() => setIsTranscriptModalOpen(true)}
+                        className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 shadow-xs"
+                        title="Upload transcript to auto-summarize highlights & extract action items with AI"
+                      >
+                        <FileUp className="w-3.5 h-3.5 text-amber-200" />
+                        Upload Transcript
+                      </button>
                       <button
                         onClick={() => setIsRecordingModalOpen(true)}
                         className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 shadow-xs"
@@ -1227,6 +1241,22 @@ export const CircleDetailsModal: React.FC<CircleDetailsModalProps> = ({
           setActiveTab('archive');
         }}
       />
+
+      {/* AI Meeting Transcript Summarizer Modal */}
+      {isTranscriptModalOpen && (
+        <TranscriptSummarizerModal
+          circle={circle}
+          onClose={() => setIsTranscriptModalOpen(false)}
+          onShowToast={onShowToast}
+          onSaved={(newArchive, pushedAgendaCount) => {
+            setArchives(prev => [newArchive, ...prev]);
+            if (pushedAgendaCount > 0) {
+              setAgendaRefreshKey(k => k + 1);
+            }
+            setActiveTab('archive');
+          }}
+        />
+      )}
     </div>
   );
 };

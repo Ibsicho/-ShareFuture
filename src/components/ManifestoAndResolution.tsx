@@ -18,24 +18,32 @@ interface ManifestoAndResolutionProps {
   onSign: (name: string, country: string) => void;
   userSigned: boolean;
   signerName: string;
+  defaultDoc?: 'manifesto' | 'un-resolution';
 }
 
 export const ManifestoAndResolution: React.FC<ManifestoAndResolutionProps> = ({
   signatoryCount,
   onSign,
   userSigned,
-  signerName
+  signerName,
+  defaultDoc = 'manifesto',
 }) => {
-  const [activeDoc, setActiveDoc] = useState<'manifesto' | 'un-resolution'>('manifesto');
+  const [activeDoc, setActiveDoc] = useState<'manifesto' | 'un-resolution'>(defaultDoc);
   const [formName, setFormName] = useState('');
   const [formCountry, setFormCountry] = useState('Global Citizen');
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [speechUnavailableNote, setSpeechUnavailableNote] = useState(false);
+
+  React.useEffect(() => {
+    setActiveDoc(defaultDoc);
+  }, [defaultDoc]);
 
   // Audio Speech Synthesis for Manifesto recitation
   const handleToggleAudio = () => {
     if (!('speechSynthesis' in window)) {
-      alert('Speech synthesis is not supported in this browser.');
+      setSpeechUnavailableNote(true);
+      setTimeout(() => setSpeechUnavailableNote(false), 3500);
       return;
     }
 
@@ -169,12 +177,17 @@ Affirming that competition is healthy when it elevates all and destructive when 
             </div>
 
             {/* Preamble */}
-            <div className="mb-10 text-center max-w-3xl mx-auto">
-              <h3 className="font-serif italic text-lg text-[#1E6091] mb-4">Preamble</h3>
-              <p className="font-serif text-base sm:text-lg text-[#2B2D42] leading-relaxed">
-                We, the peoples of Earth — across every nation, faith, ethnicity, language, and ideology — recognize that:
+            <div className="mb-10 max-w-prose mx-auto">
+              <h3 className="font-serif italic text-lg text-[#1E6091] mb-4 text-center">Preamble</h3>
+              <p className="font-serif text-base sm:text-lg text-[#2B2D42] leading-relaxed first-letter:text-5xl first-letter:font-bold first-letter:text-[#0A2463] first-letter:mr-3 first-letter:float-left first-letter:leading-none">
+                We, the peoples of Earth — across every nation, faith, ethnicity, language, and ideology — recognize that we share one planet, one atmosphere, one ocean, one genome, and one shared destiny.
               </p>
-              <ul className="mt-4 space-y-2 text-sm sm:text-base font-sans text-[#2B2D42] max-w-2xl mx-auto text-left list-disc list-inside bg-[#FDFCDC]/50 p-4 rounded-xl border border-[#D4A017]/20">
+              {speechUnavailableNote && (
+                <div className="mt-3 p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 font-sans text-center">
+                  Audio recitation is unavailable in this browser environment.
+                </div>
+              )}
+              <ul className="mt-6 space-y-2.5 text-sm sm:text-base font-sans text-[#2B2D42] text-left list-disc list-inside bg-[#FDFCDC]/40 p-5 rounded-xl border border-[#D4A017]/25">
                 <li>We share one planet, one atmosphere, one ocean, one genome, one future.</li>
                 <li>Our ancestors&apos; wounds — colonialism, war, slavery, genocide, partition — still bleed into today.</li>
                 <li>Our current trajectory leads to mutual destruction: climate collapse, nuclear war, AI catastrophe, endless conflict.</li>

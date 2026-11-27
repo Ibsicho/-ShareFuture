@@ -6,10 +6,13 @@ import { CircleDetailsModal } from './CircleDetailsModal';
 import { CheckInModal } from './CheckInModal';
 import { EditCircleModal } from './EditCircleModal';
 import { QuickNotesModal } from './QuickNotesModal';
+import { TranscriptSummarizerModal } from './TranscriptSummarizerModal';
 import { AIDynamicTranslationBar, TRANSLATION_MAP, HUB_LANGUAGES, detectBrowserHubLanguage } from './AIDynamicTranslationBar';
 import { CircleLanguageDiversityBanner } from './CircleLanguageDiversityBanner';
 import { NotificationToastContainer } from './NotificationToast';
 import { exportCircleToICS } from '../utils/calendarExport';
+import { exportCircleDataToJSON } from '../utils/circleDataExport';
+import { getCircleCoffeeMatchSummary } from '../utils/aiIcebreakerGenerator';
 import { 
   Users, 
   MapPin, 
@@ -42,14 +45,78 @@ import {
   Edit3, 
   Scan,
   StickyNote,
-  Languages
+  Languages,
+  FileUp,
+  Heart,
+  FileJson,
+  Share2,
+  Tag,
+  X
 } from 'lucide-react';
+import { INITIAL_CIRCLE_MEMBERS } from '../data/circleMembersData';
+
+interface TopicTagOption {
+  label: string;
+  keywords: string[];
+}
+
+const DIRECTORY_TOPIC_TAGS: TopicTagOption[] = [
+  {
+    label: 'Sustainability',
+    keywords: ['climate', 'eco', 'amazon', 'water', 'sustainable', 'ecosystem', 'maritime', 'regenerative', 'resource cooperation', 'renewable', 'solar'],
+  },
+  {
+    label: 'Local Governance',
+    keywords: ['gadaa', 'chaffee', 'siinqee', 'araara', 'ubuntu', 'harambee', 'elder mediation', 'co-management', 'community', 'reintegration', 'civic', 'governance', 'sovereignty'],
+  },
+  {
+    label: 'Climate Justice',
+    keywords: ['climate', 'amazon', 'asylum', 'water security', 'eco-diplomacy', 'maritime', 'eco-solidarity', 'planetary boundary'],
+  },
+  {
+    label: 'AI Safety',
+    keywords: ['ai', 'autonomous weapons', 'digital bill', 'tech governance', 'ai safety'],
+  },
+  {
+    label: 'Restorative Justice',
+    keywords: ['restorative', 'healing', 'reconciliation', 'araara', 'truth', 'reintegration'],
+  },
+  {
+    label: 'Water Stewardship',
+    keywords: ['water', 'nile', 'aquifer', 'hydrolog', 'dam', 'borehole', 'pastoralist'],
+  },
+  {
+    label: 'Cross-Border Diplomacy',
+    keywords: ['diplomacy', 'ceasefire', 'great power', 'us–china', 'maritime', 'un reform', 'track 1.5'],
+  },
+  {
+    label: 'Indigenous Wisdom',
+    keywords: ['indigenous', 'gadaa', 'safuu', 'araara', 'ubuntu', 'salish', 'sovereignty'],
+  },
+  {
+    label: 'Historical Healing',
+    keywords: ['historical', 'wounds', 'reconciliation', 'truth', 'generations', 'generational'],
+  },
+  {
+    label: 'Economic Equity',
+    keywords: ['fair trade', 'economic', 'shared prosperity', 'equity', 'investments'],
+  },
+  {
+    label: 'Interfaith Unity',
+    keywords: ['interfaith', 'harmony', 'intercultural', 'intercivilizational'],
+  },
+  {
+    label: 'Youth & Intergenerational',
+    keywords: ['youth', 'university', 'generational', 'students'],
+  },
+];
 
 interface DialogueCirclesAppProps {
   onSelectTab: (tab: ViewTab) => void;
+  initialCircleId?: string | null;
 }
 
-export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelectTab }) => {
+export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelectTab, initialCircleId }) => {
   const [circles, setCircles] = useState<DialogueCircle[]>(() => {
     const saved = localStorage.getItem('shared_future_circles');
     if (saved) {
@@ -88,13 +155,77 @@ export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelect
 
   const [filterFormat, setFilterFormat] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [topicTagInput, setTopicTagInput] = useState<string>('');
+  const [selectedTopicTags, setSelectedTopicTags] = useState<string[]>([]);
+  const [isTopicTagFocused, setIsTopicTagFocused] = useState<boolean>(false);
   const [viewMode, setViewMode] = useState<'both' | 'map' | 'grid'>('both');
   const [selectedCircleForModal, setSelectedCircleForModal] = useState<DialogueCircle | null>(null);
   const [modalInitialTab, setModalInitialTab] = useState<'overview' | 'agenda' | 'resources' | 'members' | 'metrics' | 'chat' | 'archive'>('overview');
-  const [highlightedCircleId, setHighlightedCircleId] = useState<string | null>('circle-1');
+  const [highlightedCircleId, setHighlightedCircleId] = useState<string | null>(initialCircleId || 'circle-1');
   const [isCreatingCircle, setIsCreatingCircle] = useState<boolean>(false);
   const [checkInCircle, setCheckInCircle] = useState<DialogueCircle | null>(null);
   const [editingCircle, setEditingCircle] = useState<DialogueCircle | null>(null);
+  const [transcriptCircle, setTranscriptCircle] = useState<DialogueCircle | null>(null);
+  const [coffeeMatchRefreshKey, setCoffeeMatchRefreshKey] = useState<number>(0);
+
+  // Heart Mission Reaction State
+  const [heartedCircleIds, setHeartedCircleIds] = useState<string[]>(() => {
+    const saved = localStorage.getItem('shared_future_hearted_circles');
+    if (saved) {
+      try { return JSON.parse(saved); } catch (e) { /* ignore */ }
+    }
+    return [];
+  });
+
+  const [circleHeartCounts, setCircleHeartCounts] = useState<Record<string, number>>(() => {
+    const saved = localStorage.getItem('shared_future_circle_heart_counts');
+    if (saved) {
+      try { return JSON.parse(saved); } catch (e) { /* ignore */ }
+    }
+    return {
+      'circle-addis-ababa': 64,
+      'circle-1': 58,
+      'circle-2': 49,
+      'circle-3': 42,
+      'circle-4': 37,
+      'circle-5': 34,
+      'circle-6': 29
+    };
+  });
+
+  const getHeartCount = (circleId: string): number => {
+    if (typeof circleHeartCounts[circleId] === 'number') {
+      return circleHeartCounts[circleId];
+    }
+    // Deterministic modest baseline for dynamically created or unseeded circles
+    const seed = circleId.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+    return 12 + (seed % 25);
+  };
+
+  const handleToggleHeart = (circle: DialogueCircle) => {
+    const currentlyHearted = heartedCircleIds.includes(circle.id);
+    const currentCount = getHeartCount(circle.id);
+
+    const nextHearted = currentlyHearted
+      ? heartedCircleIds.filter((id) => id !== circle.id)
+      : [...heartedCircleIds, circle.id];
+    const nextCount = currentlyHearted ? Math.max(0, currentCount - 1) : currentCount + 1;
+    const nextCountsMap = { ...circleHeartCounts, [circle.id]: nextCount };
+
+    setHeartedCircleIds(nextHearted);
+    setCircleHeartCounts(nextCountsMap);
+    localStorage.setItem('shared_future_hearted_circles', JSON.stringify(nextHearted));
+    localStorage.setItem('shared_future_circle_heart_counts', JSON.stringify(nextCountsMap));
+
+    if (!currentlyHearted) {
+      addToast({
+        type: 'info',
+        title: 'Supported Circle Mission',
+        message: `Added your heart to ${circle.name} (${nextCount} total supporters).`,
+        circleName: circle.name
+      });
+    }
+  };
   const [hostedCircleIds, setHostedCircleIds] = useState<string[]>(() => {
     const saved = localStorage.getItem('shared_future_hosted_circles');
     if (saved) {
@@ -288,6 +419,17 @@ export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelect
     setToasts(prev => prev.filter(t => t.id !== id));
   };
 
+  // Deep link opening when ?circleId=... is present
+  useEffect(() => {
+    if (!initialCircleId) return;
+    const target = circles.find((c) => c.id === initialCircleId);
+    if (target) {
+      setHighlightedCircleId(target.id);
+      setSelectedCircleForModal(target);
+      setModalInitialTab('overview');
+    }
+  }, [initialCircleId]);
+
   // Welcome demonstration toast on first mount if none yet
   useEffect(() => {
     const hasSeenWelcome = sessionStorage.getItem('shared_future_toast_welcome');
@@ -366,6 +508,69 @@ export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelect
       message: `Downloaded recurring calendar invite for ${circle.name}.`,
       circleName: circle.name
     });
+  };
+
+  const handleDownloadCircleData = (circle: DialogueCircle) => {
+    const pkg = exportCircleDataToJSON(circle);
+    addToast({
+      type: 'info',
+      title: 'Circle Data Downloaded (.json)',
+      message: `Exported metadata, meeting schedule, and ${pkg.resources.length} resource links for ${circle.name}.`,
+      circleName: circle.name
+    });
+  };
+
+  const buildCircleDeepLink = (circleId: string): string => {
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', 'circles');
+    url.searchParams.set('circleId', circleId);
+    url.hash = `circle-${circleId}`;
+    return url.toString();
+  };
+
+  const handleShareCircle = async (circle: DialogueCircle) => {
+    const shareUrl = buildCircleDeepLink(circle.id);
+    const shareTitle = `${circle.name} — The Shared Future Project`;
+    const shareText = `Explore ${circle.name} (${circle.city}, ${circle.country}) · Topic: ${circle.topic}`;
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: shareTitle,
+          text: shareText,
+          url: shareUrl
+        });
+        addToast({
+          type: 'info',
+          title: 'Circle Shared',
+          message: `Shared deep link to ${circle.name} details.`,
+          circleName: circle.name
+        });
+        return;
+      } catch (err: any) {
+        if (err?.name === 'AbortError') {
+          return;
+        }
+        // Fall through to clipboard copy if share API is restricted in iframe/desktop
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      addToast({
+        type: 'info',
+        title: 'Deep Link Copied',
+        message: `Direct link to ${circle.name} copied to your clipboard: ${shareUrl}`,
+        circleName: circle.name
+      });
+    } catch {
+      addToast({
+        type: 'info',
+        title: 'Circle Deep Link Ready',
+        message: shareUrl,
+        circleName: circle.name
+      });
+    }
   };
 
   const handleMeetingTimeUpdated = (circleId: string, newTime: string) => {
@@ -554,6 +759,54 @@ export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelect
     }
   };
 
+  const getCircleSearchableTagCorpus = (circle: DialogueCircle): string => {
+    const memberInterests = (INITIAL_CIRCLE_MEMBERS[circle.id] || [])
+      .flatMap((m) => m.interests || [])
+      .join(' ');
+    return `${circle.topic} ${circle.description} ${circle.indigenousSystem || ''} ${circle.region} ${memberInterests}`.toLowerCase();
+  };
+
+  const circleMatchesTag = (circle: DialogueCircle, tagLabel: string): boolean => {
+    const corpus = getCircleSearchableTagCorpus(circle);
+    const preset = DIRECTORY_TOPIC_TAGS.find(
+      (opt) => opt.label.toLowerCase() === tagLabel.toLowerCase()
+    );
+    if (preset) {
+      return (
+        corpus.includes(tagLabel.toLowerCase()) ||
+        preset.keywords.some((kw) => corpus.includes(kw.toLowerCase()))
+      );
+    }
+    return corpus.includes(tagLabel.toLowerCase().trim());
+  };
+
+  const toggleTopicTag = (tagLabel: string) => {
+    setSelectedTopicTags((prev) =>
+      prev.includes(tagLabel) ? prev.filter((item) => item !== tagLabel) : [...prev, tagLabel]
+    );
+  };
+
+  const handleTopicTagKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && topicTagInput.trim()) {
+      e.preventDefault();
+      const firstSuggestion = availableTagSuggestions[0];
+      const tagToAdd = firstSuggestion ? firstSuggestion.label : topicTagInput.trim();
+      if (!selectedTopicTags.includes(tagToAdd)) {
+        setSelectedTopicTags((prev) => [...prev, tagToAdd]);
+      }
+      setTopicTagInput('');
+    }
+  };
+
+  const availableTagSuggestions = DIRECTORY_TOPIC_TAGS.filter((opt) => {
+    const q = topicTagInput.trim().toLowerCase();
+    if (!q) return !selectedTopicTags.includes(opt.label);
+    return (
+      opt.label.toLowerCase().includes(q) ||
+      opt.keywords.some((kw) => kw.toLowerCase().includes(q))
+    );
+  });
+
   const filteredCircles = circles.filter(c => {
     const matchesFormat = filterFormat === 'all' || c.format === filterFormat;
     const matchesSearch = 
@@ -561,7 +814,13 @@ export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelect
       c.city.toLowerCase().includes(searchQuery.toLowerCase()) ||
       c.country.toLowerCase().includes(searchQuery.toLowerCase()) ||
       c.topic.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesFormat && matchesSearch;
+    const matchesSelectedTags =
+      selectedTopicTags.length === 0 ||
+      selectedTopicTags.some((tag) => circleMatchesTag(c, tag));
+    const typedTag = topicTagInput.trim();
+    const matchesTypedTag =
+      typedTag === '' || circleMatchesTag(c, typedTag);
+    return matchesFormat && matchesSearch && matchesSelectedTags && matchesTypedTag;
   });
 
   const sortedAndFilteredCircles = [...filteredCircles].sort((a, b) => {
@@ -828,17 +1087,162 @@ export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelect
               </div>
             )}
 
+            {/* Searchable Topic Tags Filter Control inside Circle Directory */}
+            <div className="mb-6 bg-white border border-gray-200 rounded-xl p-4 shadow-2xs">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div className="relative flex-1 max-w-xl">
+                  <label
+                    htmlFor="circle-topic-tags-input"
+                    className="block text-xs font-sans font-bold text-[#0A2463] mb-1.5"
+                  >
+                    Topic Tags — Filter Directory by Interest
+                  </label>
+                  <div className="relative">
+                    <Tag className="w-3.5 h-3.5 text-[#1E6091] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      id="circle-topic-tags-input"
+                      type="text"
+                      value={topicTagInput}
+                      onFocus={() => setIsTopicTagFocused(true)}
+                      onBlur={() => setTimeout(() => setIsTopicTagFocused(false), 180)}
+                      onKeyDown={handleTopicTagKeyDown}
+                      onChange={(e) => {
+                        setTopicTagInput(e.target.value);
+                        setIsTopicTagFocused(true);
+                      }}
+                      placeholder="Type or select interest tags (e.g., Sustainability, Local Governance, AI Safety)..."
+                      className="w-full pl-9 pr-9 py-2 text-xs font-sans bg-[#FBFBFA] border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1E6091] focus:bg-white transition-colors"
+                    />
+                    {topicTagInput && (
+                      <button
+                        type="button"
+                        onClick={() => setTopicTagInput('')}
+                        aria-label="Clear topic tag search text"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+
+                    {/* Searchable Autocomplete Dropdown */}
+                    {isTopicTagFocused && availableTagSuggestions.length > 0 && (
+                      <div className="absolute left-0 right-0 top-full mt-1 z-30 bg-white border border-gray-200 rounded-xl shadow-lg max-h-56 overflow-y-auto py-1">
+                        {availableTagSuggestions.map((opt) => {
+                          const isSelected = selectedTopicTags.includes(opt.label);
+                          const matchCount = circles.filter((c) => circleMatchesTag(c, opt.label)).length;
+                          return (
+                            <button
+                              key={opt.label}
+                              type="button"
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                toggleTopicTag(opt.label);
+                                setTopicTagInput('');
+                              }}
+                              className={`w-full px-3.5 py-2 text-left text-xs font-sans flex items-center justify-between hover:bg-blue-50/60 transition-colors ${
+                                isSelected ? 'bg-blue-50 text-[#0A2463] font-bold' : 'text-[#1E2530]'
+                              }`}
+                            >
+                              <span className="flex items-center gap-2">
+                                <Tag className="w-3 h-3 text-[#1E6091]" />
+                                <span>{opt.label}</span>
+                              </span>
+                              <span className="text-[11px] text-[#6C757D] tabular-nums">
+                                {isSelected ? 'Selected ✓' : `${matchCount} circles`}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 text-xs font-sans text-[#6C757D] md:self-end md:pb-1">
+                  <span className="tabular-nums">
+                    Showing <strong className="text-[#0A2463]">{sortedAndFilteredCircles.length}</strong> of {circles.length} circles
+                  </span>
+                  {(selectedTopicTags.length > 0 || topicTagInput.trim() !== '') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedTopicTags([]);
+                        setTopicTagInput('');
+                      }}
+                      className="text-xs font-semibold text-[#1E6091] hover:text-[#0A2463] underline"
+                    >
+                      Clear tags
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Quick-Toggle Interest Tags Strip */}
+              <div className="mt-3 flex flex-wrap items-center gap-1.5" role="group" aria-label="Quick Topic Tag filters">
+                <span className="text-[11px] font-sans font-semibold text-[#6C757D] mr-1">
+                  Interests:
+                </span>
+                {DIRECTORY_TOPIC_TAGS.slice(0, 8).map((opt) => {
+                  const isActive = selectedTopicTags.includes(opt.label);
+                  return (
+                    <button
+                      key={opt.label}
+                      type="button"
+                      onClick={() => toggleTopicTag(opt.label)}
+                      aria-pressed={isActive}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-sans font-semibold border transition-colors inline-flex items-center gap-1 whitespace-nowrap ${
+                        isActive
+                          ? 'bg-[#0A2463] text-white border-[#0A2463]'
+                          : 'bg-[#FBFBFA] text-[#1E2530] border-gray-200 hover:border-[#1E6091] hover:bg-blue-50/40'
+                      }`}
+                    >
+                      <span>{opt.label}</span>
+                      {isActive && <X className="w-3 h-3 text-[#D4A017]" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {sortedAndFilteredCircles.length === 0 ? (
+              <div className="bg-white border border-gray-200 rounded-2xl p-10 text-center shadow-2xs">
+                <Tag className="w-7 h-7 text-[#1E6091] mx-auto mb-2" />
+                <h4 className="font-serif font-bold text-lg text-[#0A2463]">
+                  No Dialogue Circles match your selected Topic Tags or search
+                </h4>
+                <p className="text-xs text-[#6C757D] font-sans mt-1 max-w-md mx-auto">
+                  Try removing a topic tag filter or switching formats to see more active global community circles.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedTopicTags([]);
+                    setTopicTagInput('');
+                    setSearchQuery('');
+                    setFilterFormat('all');
+                  }}
+                  className="mt-4 px-4 py-2 rounded-lg bg-[#0A2463] text-white text-xs font-semibold hover:bg-[#1E6091] transition-colors"
+                >
+                  Reset All Directory Filters
+                </button>
+              </div>
+            ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {sortedAndFilteredCircles.map((circle) => {
                 const isJoined = joinedCircleIds.includes(circle.id);
                 const isHighlighted = highlightedCircleId === circle.id;
                 const isHost = isCircleHost(circle);
+                const isHearted = heartedCircleIds.includes(circle.id);
+                const heartCount = getHeartCount(circle.id);
+                // Recompute shared-interest Coffee Match availability cleanly when profiles update
+                void coffeeMatchRefreshKey;
+                const coffeeMatch = getCircleCoffeeMatchSummary(circle);
 
                 return (
                   <div
                     key={circle.id}
                     id={`circle-${circle.id}`}
-                    className={`bg-white border rounded-2xl p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between ${
+                    className={`bg-white border rounded-2xl p-6 shadow-sm hover:-translate-y-1.5 hover:shadow-xl hover:border-[#1E6091]/40 transition-all duration-300 ease-out flex flex-col justify-between ${
                       isHighlighted ? 'border-[#0A2463] ring-2 ring-[#0A2463]/10' : 'border-gray-200'
                     }`}
                   >
@@ -880,7 +1284,7 @@ export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelect
                             </span>
                           )}
                         </div>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-2 shrink-0">
                           {isHost && (
                             <button
                               onClick={() => setEditingCircle(circle)}
@@ -891,7 +1295,22 @@ export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelect
                               <span>Edit</span>
                             </button>
                           )}
-                          <span className={`text-xs font-sans font-semibold ${
+                          <button
+                            type="button"
+                            onClick={() => handleToggleHeart(circle)}
+                            aria-pressed={isHearted}
+                            aria-label={`Express support for ${circle.name} mission (${heartCount} hearts)`}
+                            title={isHearted ? 'Remove mission heart reaction' : 'Express support for this circle’s mission'}
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-xs font-sans font-semibold tabular-nums transition-colors ${
+                              isHearted
+                                ? 'bg-rose-50 border-rose-300 text-rose-700'
+                                : 'bg-white border-gray-200 text-gray-600 hover:border-rose-300 hover:text-rose-600 hover:bg-rose-50/40'
+                            }`}
+                          >
+                            <Heart className={`w-3.5 h-3.5 transition-transform ${isHearted ? 'fill-rose-500 text-rose-500 scale-105' : 'text-rose-400'}`} />
+                            <span>{heartCount}</span>
+                          </button>
+                          <span className={`text-xs font-sans font-semibold tabular-nums whitespace-nowrap ${
                             sortBy === 'members-desc' 
                               ? 'text-blue-900 bg-blue-100 font-bold px-2 py-0.5 rounded-md border border-blue-200' 
                               : 'text-gray-500'
@@ -962,6 +1381,43 @@ export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelect
                         </div>
                       </div>
 
+                      {/* AI-Powered 1-on-1 Coffee Match Indicator (Shared Interests) */}
+                      <button
+                        type="button"
+                        onClick={() => openCircleModal(circle, 'members')}
+                        title="View circle members and launch an AI-guided 1-on-1 virtual coffee pairing"
+                        className="mt-3 w-full text-left p-2.5 rounded-xl bg-amber-50/70 hover:bg-amber-50 border border-amber-200/80 hover:border-amber-300 transition-colors group"
+                      >
+                        <div className="flex items-center justify-between gap-2 text-xs font-sans">
+                          <div className="flex items-center gap-1.5 font-semibold text-amber-950 min-w-0">
+                            <Coffee className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                            <span className="truncate">AI Coffee Match</span>
+                            <span className="text-amber-300" aria-hidden="true">·</span>
+                            <span className="text-[11px] font-bold text-amber-800 tabular-nums whitespace-nowrap">
+                              {coffeeMatch.availableCount > 0
+                                ? `${coffeeMatch.availableCount} available for 1-on-1`
+                                : 'No slots open'}
+                            </span>
+                          </div>
+                          <ArrowRight className="w-3.5 h-3.5 text-amber-700 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                        </div>
+                        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-[#6C757D] font-sans truncate">
+                          {coffeeMatch.availableCount > 0 ? (
+                            <>
+                              <Sparkles className="w-3 h-3 text-[#D4A017] shrink-0" />
+                              <span className="truncate">
+                                {coffeeMatch.sharedInterests.length > 0
+                                  ? `Shared: ${coffeeMatch.sharedInterests.join(' · ')}`
+                                  : 'Interest-based 1-on-1 pairing ready'}
+                                {coffeeMatch.bestMatchName ? ` · Match: ${coffeeMatch.bestMatchName}` : ''}
+                              </span>
+                            </>
+                          ) : (
+                            <span>Open member directory to toggle 1-on-1 coffee availability</span>
+                          )}
+                        </div>
+                      </button>
+
                       {/* QR Code Attendance Scanner Button on Card */}
                       <div className="mt-3">
                         <button
@@ -982,6 +1438,14 @@ export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelect
                         >
                           <CalendarCheck className="w-3.5 h-3.5 text-blue-600" />
                           <span>{t('Upcoming Agenda & Points')}</span>
+                        </button>
+                        <button
+                          onClick={() => setTranscriptCircle(circle)}
+                          title="Upload a meeting transcript and use AI to summarize highlights & extract action items"
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-indigo-50/90 hover:bg-indigo-100 text-indigo-900 font-semibold flex items-center justify-center gap-1.5 text-[11px] transition-colors border border-indigo-200/80 shadow-2xs"
+                        >
+                          <FileUp className="w-3.5 h-3.5 text-indigo-600" />
+                          <span>{t('Upload Transcript')}</span>
                         </button>
                         <div className="grid grid-cols-5 gap-1">
                           <button
@@ -1028,62 +1492,82 @@ export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelect
 
                     {/* Card Footer: Calendar Export, Check-in, Get Reminders, Quick Notes, Host Edit, Details & Join */}
                     <div className="mt-4 pt-4 border-t border-gray-100 flex flex-col gap-2.5">
-                      {/* Top Action Row: Check-in, Reminders, Quick Notes & .ics */}
-                      <div className="flex flex-wrap items-center justify-between gap-1.5">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {/* Check-in button */}
-                          <button
-                            onClick={() => setCheckInCircle(circle)}
-                            title="Verify in-person meeting attendance with QR pass"
-                            className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-bold flex items-center gap-1 transition-colors shadow-2xs"
-                          >
-                            <QrCode className="w-3.5 h-3.5 text-emerald-700" />
-                            <span>{t('Check-in')}</span>
-                          </button>
+                      {/* Top Action Row: Check-in, Reminders, Quick Notes */}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {/* Check-in button */}
+                        <button
+                          onClick={() => setCheckInCircle(circle)}
+                          title="Verify in-person meeting attendance with QR pass"
+                          className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-bold flex items-center gap-1 transition-colors shadow-2xs"
+                        >
+                          <QrCode className="w-3.5 h-3.5 text-emerald-700" />
+                          <span>{t('Check-in')}</span>
+                        </button>
 
-                          {/* Get Reminders Button (Browser Push Notifications Toggle) */}
-                          <button
-                            onClick={() => handleToggleReminders(circle)}
-                            title={reminderCircleIds.includes(circle.id) ? "Disable push reminders for this circle" : "Enable browser push notifications for upcoming sessions"}
-                            className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1 transition-all shadow-2xs ${
-                              reminderCircleIds.includes(circle.id)
-                                ? 'bg-blue-50 hover:bg-blue-100 border-blue-300 text-blue-900 font-bold'
-                                : 'bg-white hover:bg-gray-50 border-gray-200 hover:border-gray-300 text-gray-700'
-                            }`}
-                          >
-                            {reminderCircleIds.includes(circle.id) ? (
-                              <>
-                                <BellRing className="w-3.5 h-3.5 text-blue-700 animate-pulse" />
-                                <span>{t('Reminders On')}</span>
-                              </>
-                            ) : (
-                              <>
-                                <Bell className="w-3.5 h-3.5 text-[#1E6091]" />
-                                <span>{t('Get Reminders')}</span>
-                              </>
-                            )}
-                          </button>
+                        {/* Get Reminders Button (Browser Push Notifications Toggle) */}
+                        <button
+                          onClick={() => handleToggleReminders(circle)}
+                          title={reminderCircleIds.includes(circle.id) ? "Disable push reminders for this circle" : "Enable browser push notifications for upcoming sessions"}
+                          className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1 transition-all shadow-2xs ${
+                            reminderCircleIds.includes(circle.id)
+                              ? 'bg-blue-50 hover:bg-blue-100 border-blue-300 text-blue-900 font-bold'
+                              : 'bg-white hover:bg-gray-50 border-gray-200 hover:border-gray-300 text-gray-700'
+                          }`}
+                        >
+                          {reminderCircleIds.includes(circle.id) ? (
+                            <>
+                              <BellRing className="w-3.5 h-3.5 text-blue-700 animate-pulse" />
+                              <span>{t('Reminders On')}</span>
+                            </>
+                          ) : (
+                            <>
+                              <Bell className="w-3.5 h-3.5 text-[#1E6091]" />
+                              <span>{t('Get Reminders')}</span>
+                            </>
+                          )}
+                        </button>
 
-                          {/* Quick Notes Button (Private Takeaways overlay persisted to localStorage) */}
-                          <button
-                            onClick={() => setNotesCircle(circle)}
-                            title="Open private meeting takeaways & reflections for this circle"
-                            className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1 transition-colors shadow-2xs ${
-                              savedNotesMap[circle.id]?.trim()
-                                ? 'bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-900 font-bold'
-                                : 'bg-white hover:bg-gray-50 border-gray-200 hover:border-gray-300 text-gray-700'
-                            }`}
-                          >
-                            <StickyNote className={`w-3.5 h-3.5 ${savedNotesMap[circle.id]?.trim() ? 'text-amber-700' : 'text-amber-600'}`} />
-                            <span>{savedNotesMap[circle.id]?.trim() ? `${t('Quick Notes')} ✓` : t('Quick Notes')}</span>
-                          </button>
-                        </div>
+                        {/* Quick Notes Button (Private Takeaways overlay persisted to localStorage) */}
+                        <button
+                          onClick={() => setNotesCircle(circle)}
+                          title="Open private meeting takeaways & reflections for this circle"
+                          className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1 transition-colors shadow-2xs ${
+                            savedNotesMap[circle.id]?.trim()
+                              ? 'bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-900 font-bold'
+                              : 'bg-white hover:bg-gray-50 border-gray-200 hover:border-gray-300 text-gray-700'
+                          }`}
+                        >
+                          <StickyNote className={`w-3.5 h-3.5 ${savedNotesMap[circle.id]?.trim() ? 'text-amber-700' : 'text-amber-600'}`} />
+                          <span>{savedNotesMap[circle.id]?.trim() ? `${t('Quick Notes')} ✓` : t('Quick Notes')}</span>
+                        </button>
+                      </div>
 
-                        {/* Calendar export icon */}
+                      {/* Offline Export & Share Row: Structured JSON Data, Share Circle & Calendar (.ics) */}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadCircleData(circle)}
+                          title="Download circle metadata, meeting schedule, and resource links as a structured JSON file"
+                          className="flex-1 px-2.5 py-1.5 rounded-lg border border-gray-200 hover:border-[#1E6091] bg-[#FBFBFA] hover:bg-blue-50/40 text-[#0A2463] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+                        >
+                          <FileJson className="w-3.5 h-3.5 text-[#1E6091]" />
+                          <span>Download Circle Data</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleShareCircle(circle)}
+                          title="Open native share dialog with a deep link to this circle's details"
+                          className="px-2.5 py-1.5 rounded-lg border border-gray-200 hover:border-[#2D6A4F] bg-white hover:bg-emerald-50/40 text-[#0A2463] text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+                        >
+                          <Share2 className="w-3.5 h-3.5 text-[#2D6A4F]" />
+                          <span>Share Circle</span>
+                        </button>
+
                         <button
                           onClick={() => handleExportCalendar(circle)}
                           title="Export to Calendar (.ics)"
-                          className="px-2 py-1.5 rounded-lg border border-gray-200 hover:border-gray-300 text-gray-700 text-xs font-semibold flex items-center gap-1 transition-colors hover:bg-gray-50"
+                          className="px-2.5 py-1.5 rounded-lg border border-gray-200 hover:border-gray-300 text-gray-700 text-xs font-semibold flex items-center gap-1 transition-colors hover:bg-gray-50 shrink-0"
                         >
                           <Calendar className="w-3.5 h-3.5 text-[#D4A017]" />
                           <span>.ics</span>
@@ -1136,6 +1620,7 @@ export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelect
                 );
               })}
             </div>
+            )}
           </div>
         )}
 
@@ -1282,7 +1767,10 @@ export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelect
             circle={selectedCircleForModal}
             isJoined={joinedCircleIds.includes(selectedCircleForModal.id)}
             initialTab={modalInitialTab}
-            onClose={() => setSelectedCircleForModal(null)}
+            onClose={() => {
+              setSelectedCircleForModal(null);
+              setCoffeeMatchRefreshKey((k) => k + 1);
+            }}
             onJoinToggle={handleJoinToggle}
             onMeetingTimeUpdated={handleMeetingTimeUpdated}
             onShowToast={addToast}
@@ -1316,6 +1804,22 @@ export const DialogueCirclesApp: React.FC<DialogueCirclesAppProps> = ({ onSelect
             onClose={() => setNotesCircle(null)}
             onSaveNote={handleSaveNote}
             onShowToast={addToast}
+          />
+        )}
+
+        {/* AI Meeting Transcript Summarizer Modal */}
+        {transcriptCircle && (
+          <TranscriptSummarizerModal
+            circle={transcriptCircle}
+            onClose={() => setTranscriptCircle(null)}
+            onShowToast={addToast}
+            onSaved={() => {
+              const target = transcriptCircle;
+              setTranscriptCircle(null);
+              if (target) {
+                openCircleModal(target, 'archive');
+              }
+            }}
           />
         )}
 

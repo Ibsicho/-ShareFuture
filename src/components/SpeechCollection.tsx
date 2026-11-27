@@ -32,6 +32,7 @@ export const SpeechCollection: React.FC<SpeechCollectionProps> = ({ onSelectTab 
   const [fontSize, setFontSize] = useState<'normal' | 'large' | 'xlarge'>('large');
   const [isPlayingAudio, setIsPlayingAudio] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
+  const [speechUnavailable, setSpeechUnavailable] = useState<boolean>(false);
 
   const teleprompterRef = useRef<HTMLDivElement>(null);
   const scrollIntervalRef = useRef<any>(null);
@@ -57,7 +58,8 @@ export const SpeechCollection: React.FC<SpeechCollectionProps> = ({ onSelectTab 
   // Audio Speech Synthesis
   const handleToggleAudio = () => {
     if (!('speechSynthesis' in window)) {
-      alert('Speech synthesis is not supported in this browser.');
+      setSpeechUnavailable(true);
+      setTimeout(() => setSpeechUnavailable(false), 3500);
       return;
     }
 
@@ -258,6 +260,18 @@ export const SpeechCollection: React.FC<SpeechCollectionProps> = ({ onSelectTab 
             </button>
           </div>
         </div>
+
+        {speechUnavailable && (
+          <div className="mb-4 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-sans flex items-center justify-between">
+            <span>Browser voice synthesis is unavailable in this environment. You can copy or read the manuscript in Teleprompter mode.</span>
+            <button
+              onClick={() => setSpeechUnavailable(false)}
+              className="text-amber-700 hover:text-amber-950 font-bold ml-4"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
 
         {/* The Script Document Viewer / Stage Teleprompter */}
         <div 

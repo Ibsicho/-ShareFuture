@@ -16,7 +16,8 @@ export type ViewTab =
   | 'press-release'
   | 'governance'
   | 'funding'
-  | 'execution-innovation';
+  | 'execution-innovation'
+  | 'horizon';
 
 export interface CrisisItem {
   id: number;
@@ -28,6 +29,7 @@ export interface CrisisItem {
   description: string;
   keyStat: string;
   worseScenario2050: string;
+  linkedSolutionIds?: number[];
 }
 
 export interface SolutionItem {
@@ -69,9 +71,12 @@ export interface ProgressMetric {
   current2025: string;
   target2030: string;
   target2040: string;
+  target2075?: string;
   currentVal: number;
   target2030Val: number;
   target2040Val: number;
+  target2075Val?: number;
+  pathABaseline2050?: string;
   unit: string;
   higherIsBetter: boolean;
   status: 'critical' | 'needs-work' | 'on-track';

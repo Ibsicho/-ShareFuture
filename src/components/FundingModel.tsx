@@ -29,6 +29,7 @@ export const FundingModel: React.FC<FundingModelProps> = ({ onSelectTab }) => {
   
   // Monthly giving tier selection
   const [selectedTier, setSelectedTier] = useState<number>(10); // $10/mo default
+  const [pledgedTier, setPledgedTier] = useState<number | null>(null);
 
   const totalMilitaryBudget = 2400; // in Billions USD
   const generatedDividend = (totalMilitaryBudget * (reallocationPercent / 100)); // in Billions USD
@@ -292,7 +293,7 @@ export const FundingModel: React.FC<FundingModelProps> = ({ onSelectTab }) => {
                   <span className="text-xs text-[#A8DADC] uppercase font-bold tracking-wider">
                     Military Budget Reallocation %
                   </span>
-                  <div className="font-serif text-3xl font-bold text-[#D4A017] mt-1">
+                  <div className="font-serif text-3xl font-bold text-[#D4A017] mt-1 tabular-nums">
                     {reallocationPercent}% Shifted
                   </div>
                 </div>
@@ -300,7 +301,7 @@ export const FundingModel: React.FC<FundingModelProps> = ({ onSelectTab }) => {
                   <span className="text-xs text-[#A8DADC] uppercase font-bold tracking-wider">
                     Annual Capital Unlocked
                   </span>
-                  <div className="font-serif text-3xl font-bold text-white mt-1">
+                  <div className="font-serif text-3xl font-bold text-white mt-1 tabular-nums">
                     ${generatedDividend.toFixed(0)} Billion / year
                   </div>
                 </div>
@@ -428,14 +429,17 @@ export const FundingModel: React.FC<FundingModelProps> = ({ onSelectTab }) => {
                 {monthlyTiers.find(t => t.amount === selectedTier)?.impact}
               </p>
               <button
-                onClick={() => {
-                  alert(`Thank you! You have selected the $${selectedTier}/month ${monthlyTiers.find(t => t.amount === selectedTier)?.name} Tier. Simulation recorded.`);
-                }}
+                onClick={() => setPledgedTier(selectedTier)}
                 className="mt-4 bg-[#0A2463] hover:bg-[#1E6091] text-white font-bold px-6 py-2.5 rounded-xl shadow transition-all active:scale-95 inline-flex items-center gap-2"
               >
                 <Heart className="w-4 h-4 text-[#D4A017]" />
                 Pledge ${selectedTier} / Month
               </button>
+              {pledgedTier !== null && (
+                <div className="mt-3 p-2.5 rounded-lg bg-white border border-emerald-300 text-emerald-900 font-semibold text-xs">
+                  ✓ Thank you — your ${pledgedTier}/month ({monthlyTiers.find(t => t.amount === pledgedTier)?.name} Circle) commitment has been recorded locally.
+                </div>
+              )}
             </div>
           </div>
         )}

@@ -10,7 +10,8 @@ export const CRISES_DATA: CrisisItem[] = [
     severity: 'critical',
     description: 'Major power rivalry fracturing international diplomatic channels, with bloc-building and hot proxy conflicts displacing peaceful dispute mechanisms.',
     keyStat: '30+ active wars worldwide',
-    worseScenario2050: 'Hot war between nuclear superpowers and collapse of diplomatic multilateralism.'
+    worseScenario2050: 'Hot war between nuclear superpowers and collapse of diplomatic multilateralism.',
+    linkedSolutionIds: [1, 2, 4]
   },
   {
     id: 2,
@@ -21,7 +22,8 @@ export const CRISES_DATA: CrisisItem[] = [
     severity: 'critical',
     description: 'Structural capital concentration outpaces wage gains, creating profound domestic precarity and widening North-South developmental gulfs.',
     keyStat: '1% owns 45% of wealth',
-    worseScenario2050: 'Severe economic fragmentation into hostile trade blocks, mass strikes, and systemic civil instability.'
+    worseScenario2050: 'Severe economic fragmentation into hostile trade blocks, mass strikes, and systemic civil instability.',
+    linkedSolutionIds: [3, 6, 7]
   },
   {
     id: 3,
@@ -32,7 +34,8 @@ export const CRISES_DATA: CrisisItem[] = [
     severity: 'critical',
     description: 'Planetary boundaries transgressed in ocean acidification, atmospheric greenhouse gas concentration, and freshwater cycles.',
     keyStat: '424 ppm atmospheric CO2',
-    worseScenario2050: '1 billion climate refugees, massive regional droughts, and agricultural breadbasket collapse.'
+    worseScenario2050: '1 billion climate refugees, massive regional droughts, and agricultural breadbasket collapse.',
+    linkedSolutionIds: [6, 9, 10]
   },
   {
     id: 4,
@@ -43,7 +46,8 @@ export const CRISES_DATA: CrisisItem[] = [
     severity: 'critical',
     description: 'Pace of frontier model capability leapfrogs global safety standards and treaty mechanisms, creating destabilizing military asymmetry.',
     keyStat: '0 binding global AI treaties in force',
-    worseScenario2050: 'Autonomous conflict loops, catastrophic misaligned actions, and widespread epistemological crisis.'
+    worseScenario2050: 'Autonomous conflict loops, catastrophic misaligned actions, and widespread epistemological crisis.',
+    linkedSolutionIds: [5, 7, 9]
   },
   {
     id: 5,
@@ -54,7 +58,8 @@ export const CRISES_DATA: CrisisItem[] = [
     severity: 'high',
     description: 'International health coordination remains chronically underfunded while zoonotic spillover risk multiplies due to habitat destruction.',
     keyStat: 'Weak global health accord adoption',
-    worseScenario2050: 'A pathogen outbreak with fatality rates exceeding COVID-19 by 10x paralyzing world transit.'
+    worseScenario2050: 'A pathogen outbreak with fatality rates exceeding COVID-19 by 10x paralyzing world transit.',
+    linkedSolutionIds: [7, 8, 9]
   },
   {
     id: 6,
@@ -65,7 +70,8 @@ export const CRISES_DATA: CrisisItem[] = [
     severity: 'high',
     description: 'Border communities and transit countries bear disproportionate burdens while legal asylum pathways contract.',
     keyStat: '110M+ forcibly displaced',
-    worseScenario2050: 'Refugee flows surging past 500 million, precipitating political breakdown in border states.'
+    worseScenario2050: 'Refugee flows surging past 500 million, precipitating political breakdown in border states.',
+    linkedSolutionIds: [2, 3, 6, 8]
   },
   {
     id: 7,
@@ -76,7 +82,8 @@ export const CRISES_DATA: CrisisItem[] = [
     severity: 'high',
     description: 'National export bans and securitization of vital materials trigger zero-sum territorial tensions.',
     keyStat: 'Critical mineral choke points in <3 countries',
-    worseScenario2050: 'Water and famine wars in vulnerable river basins across the Sahel, Central Asia, and the Middle East.'
+    worseScenario2050: 'Water and famine wars in vulnerable river basins across the Sahel, Central Asia, and the Middle East.',
+    linkedSolutionIds: [1, 4, 9]
   },
   {
     id: 8,
@@ -87,7 +94,8 @@ export const CRISES_DATA: CrisisItem[] = [
     severity: 'critical',
     description: 'Deterrence doctrines shifting toward battlefield tactical weapons and hypersonic delivery vehicles, reducing response times.',
     keyStat: '12,000 active nuclear warheads',
-    worseScenario2050: 'Regional nuclear exchange resulting in over 100 million immediate fatalities and nuclear winter.'
+    worseScenario2050: 'Regional nuclear exchange resulting in over 100 million immediate fatalities and nuclear winter.',
+    linkedSolutionIds: [1, 2, 5, 7]
   },
   {
     id: 9,
@@ -98,7 +106,8 @@ export const CRISES_DATA: CrisisItem[] = [
     severity: 'high',
     description: 'Populist polarization and rule-of-law dismantling weaken institutional immunity to internal and external corruption.',
     keyStat: '40+ nations backsliding',
-    worseScenario2050: 'Collapse of representative oversight, normalized censorship, and criminalization of international civil society.'
+    worseScenario2050: 'Collapse of representative oversight, normalized censorship, and criminalization of international civil society.',
+    linkedSolutionIds: [3, 4, 8, 10]
   },
   {
     id: 10,
@@ -109,7 +118,8 @@ export const CRISES_DATA: CrisisItem[] = [
     severity: 'high',
     description: 'Domestic and foreign disinformation operations weaponize historical grievances to erode public trust in science and elections.',
     keyStat: 'Global public trust index at 35%',
-    worseScenario2050: 'Total collapse of shared consensus reality, enabling widespread extremist mobilization and chronic institutional paralysis.'
+    worseScenario2050: 'Total collapse of shared consensus reality, enabling widespread extremist mobilization and chronic institutional paralysis.',
+    linkedSolutionIds: [3, 5, 10]
   }
 ];
 
@@ -427,7 +437,19 @@ export const ROADMAP_PHASES: RoadmapPhase[] = [
         title: 'Consciousness Evolution & Historical Reconciliation',
         actor: 'Humanity across all civilizational heritages',
         kpi: 'War regarded as an obsolete relic like slavery and dueling',
-        details: 'Deep cultural integration of "Ubuntu" (I am because we are) and institutionalized positive competition for knowledge and beauty.'
+        details: 'Deep cultural integration of "Ubuntu" (I am because we are) and Gadaa Araara restorative deliberation embedded into planetary civic life.'
+      },
+      {
+        title: 'Biosphere Rewilding & Planetary Boundary Recovery',
+        actor: 'Global Watershed & River Basin Authorities, Indigenous Land Stewards',
+        kpi: '30%+ degraded biomes restored; atmospheric CO2 returned below 375 ppm',
+        details: 'Large-scale sovereign debt-for-nature compacts restore topsoil carbon, old-growth forests, coral sanctuaries, and cooperative transboundary river basins.'
+      },
+      {
+        title: 'Open Knowledge & Post-Quantum Civic Verification Commons',
+        actor: 'UNESCO, Decentralized Academic Consortiums, IASA',
+        kpi: '100% open scientific literature & quantum-resilient treaty verification ledger',
+        details: 'Ensure every citizen regardless of geography holds unrestricted access to lifelong STEM, peacebuilding, and indigenous cultural education.'
       }
     ]
   }
@@ -438,12 +460,15 @@ export const PROGRESS_METRICS: ProgressMetric[] = [
     id: 'active-wars',
     name: 'Active Wars & Major Armed Conflicts',
     category: 'Peace & Security',
-    current2025: '30+ active wars',
+    current2025: '32 active wars',
     target2030: '10 conflicts',
     target2040: '0 armed conflicts',
+    target2075: '0 wars (disputes arbitrated)',
     currentVal: 32,
     target2030Val: 10,
     target2040Val: 0,
+    target2075Val: 0,
+    pathABaseline2050: '55+ active wars',
     unit: 'conflicts',
     higherIsBetter: false,
     status: 'critical',
@@ -457,25 +482,31 @@ export const PROGRESS_METRICS: ProgressMetric[] = [
     current2025: '12,100 warheads',
     target2030: '5,000 warheads',
     target2040: '<500 warheads',
+    target2075: '0 operational warheads',
     currentVal: 12100,
     target2030Val: 5000,
     target2040Val: 500,
+    target2075Val: 0,
+    pathABaseline2050: '16,500+ warheads',
     unit: 'warheads',
     higherIsBetter: false,
     status: 'critical',
-    description: 'Total estimated warheads held by the 9 nuclear-armed states, targeted for verified dismantlement.',
+    description: 'Total estimated warheads held by nuclear-armed states, targeted for verified bilateral and multilateral dismantlement.',
     source: 'SIPRI & Federation of American Scientists'
   },
   {
     id: 'conflict-deaths',
     name: 'Annual Conflict Fatalities',
     category: 'Peace & Security',
-    current2025: '230,000 deaths / yr',
-    target2030: '50,000 deaths / yr',
-    target2040: '<10,000 deaths / yr',
+    current2025: '230,000 / yr',
+    target2030: '50,000 / yr',
+    target2040: '<10,000 / yr',
+    target2075: '0 battle fatalities',
     currentVal: 230000,
     target2030Val: 50000,
     target2040Val: 10000,
+    target2075Val: 0,
+    pathABaseline2050: '900,000+ / yr',
     unit: 'deaths/yr',
     higherIsBetter: false,
     status: 'critical',
@@ -489,9 +520,12 @@ export const PROGRESS_METRICS: ProgressMetric[] = [
     current2025: '712 Million',
     target2030: '300 Million',
     target2040: '<50 Million',
+    target2075: '0 (Universal Floor)',
     currentVal: 712,
     target2030Val: 300,
     target2040Val: 50,
+    target2075Val: 0,
+    pathABaseline2050: '1.1 Billion',
     unit: 'Million people',
     higherIsBetter: false,
     status: 'needs-work',
@@ -502,16 +536,19 @@ export const PROGRESS_METRICS: ProgressMetric[] = [
     id: 'wealth-concentration',
     name: 'Wealth Owned by Richest 1%',
     category: 'Prosperity & Equality',
-    current2025: '45.6% of global wealth',
-    target2030: '35.0%',
-    target2040: '<25.0%',
+    current2025: '45.6% share',
+    target2030: '35.0% share',
+    target2040: '<25.0% share',
+    target2075: '<15.0% (Balanced Commons)',
     currentVal: 45.6,
     target2030Val: 35.0,
     target2040Val: 25.0,
+    target2075Val: 15.0,
+    pathABaseline2050: '58.0%+ share',
     unit: '% of wealth',
     higherIsBetter: false,
     status: 'needs-work',
-    description: 'Proportion of global private net assets controlled by the top percentile, targeted for redistribution via global minimum tax.',
+    description: 'Proportion of global private net assets controlled by the top percentile, balanced via sovereign public dividends.',
     source: 'Credit Suisse / UBS Global Wealth Databook'
   },
   {
@@ -519,48 +556,95 @@ export const PROGRESS_METRICS: ProgressMetric[] = [
     name: 'Atmospheric CO2 Concentration',
     category: 'Planetary Health',
     current2025: '424 ppm',
-    target2030: '430 ppm (peak limit)',
-    target2040: '400 ppm (declining)',
+    target2030: '430 ppm (peak)',
+    target2040: '400 ppm (drawdown)',
+    target2075: '365 ppm (pre-crisis)',
     currentVal: 424,
     target2030Val: 430,
     target2040Val: 400,
+    target2075Val: 365,
+    pathABaseline2050: '510+ ppm (+2.5°C)',
     unit: 'ppm',
     higherIsBetter: false,
     status: 'critical',
-    description: 'Direct planetary measure of greenhouse gas trapping heat at the Mauna Loa Observatory.',
+    description: 'Direct planetary measure of atmospheric greenhouse gas trapping heat at the Mauna Loa Observatory.',
     source: 'NOAA Global Monitoring Laboratory'
   },
   {
     id: 'clean-energy-share',
     name: 'Clean Electricity Share',
     category: 'Planetary Health',
-    current2025: '30.2% of global supply',
+    current2025: '30.2%',
     target2030: '60.0%',
     target2040: '90.0%',
+    target2075: '99.5% clean grid',
     currentVal: 30.2,
     target2030Val: 60.0,
     target2040Val: 90.0,
+    target2075Val: 99.5,
+    pathABaseline2050: '52.0% stalled',
     unit: '% clean energy',
     higherIsBetter: true,
     status: 'on-track',
-    description: 'Percentage of world electricity generated from renewables (solar, wind, hydro, geothermal) and zero-carbon sources.',
+    description: 'Percentage of world electricity generated from renewables (solar, wind, hydro, geothermal, fusion) and zero-carbon sources.',
     source: 'International Energy Agency (IEA)'
+  },
+  {
+    id: 'freshwater-watersheds',
+    name: 'Cooperative Transboundary River Basins',
+    category: 'Planetary Health',
+    current2025: '28% co-managed',
+    target2030: '55% co-managed',
+    target2040: '85% treaty coverage',
+    target2075: '100% joint watershed accords',
+    currentVal: 28,
+    target2030Val: 55,
+    target2040Val: 85,
+    target2075Val: 100,
+    pathABaseline2050: '20% (water conflicts)',
+    unit: '% basins',
+    higherIsBetter: true,
+    status: 'needs-work',
+    description: 'Share of international river and aquifer basins governed by binding data-sharing and equitable ecology treaties (e.g., Nile, Indus, Mekong).',
+    source: 'UN Water & Transboundary Freshwater Dispute Database'
   },
   {
     id: 'ai-safety-treaties',
     name: 'Binding Global AI Safety Treaties',
     category: 'Governance & Trust',
-    current2025: '0 treaties ratified',
+    current2025: '0 treaties',
     target2030: '5 binding accords',
-    target2040: '20 international protocols',
+    target2040: '20 protocols',
+    target2075: 'Universal Compute Accord',
     currentVal: 0,
     target2030Val: 5,
     target2040Val: 20,
+    target2075Val: 50,
+    pathABaseline2050: 'Fragmented autonomous arms',
     unit: 'treaties',
     higherIsBetter: true,
     status: 'critical',
-    description: 'Multilateral instruments regulating frontier autonomous systems and banning lethal autonomous robotics.',
-    source: 'UN Office for Disarmament Affairs'
+    description: 'Multilateral instruments regulating frontier autonomous systems, compute audits, and banning lethal autonomous robotics.',
+    source: 'UN Office for Disarmament Affairs & IASA'
+  },
+  {
+    id: 'digital-public-infrastructure',
+    name: 'Nations on Open Digital Public Infrastructure',
+    category: 'Governance & Trust',
+    current2025: '42 nations',
+    target2030: '110 nations',
+    target2040: '165 nations',
+    target2075: '193 nations (Universal DPI)',
+    currentVal: 42,
+    target2030Val: 110,
+    target2040Val: 165,
+    target2075Val: 193,
+    pathABaseline2050: 'Walled data monopolies',
+    unit: 'nations',
+    higherIsBetter: true,
+    status: 'on-track',
+    description: 'Sovereign states adopting open-source interoperable civic rails, instant cross-border humanitarian payments, and privacy-preserving credentials.',
+    source: 'UNDP Digital Public Infrastructure Registry'
   },
   {
     id: 'global-trust-index',
@@ -569,9 +653,12 @@ export const PROGRESS_METRICS: ProgressMetric[] = [
     current2025: '35% public trust',
     target2030: '55% public trust',
     target2040: '75% public trust',
+    target2075: '88% cohesive trust',
     currentVal: 35,
     target2030Val: 55,
     target2040Val: 75,
+    target2075Val: 88,
+    pathABaseline2050: '19% (reality fracture)',
     unit: '% trust',
     higherIsBetter: true,
     status: 'needs-work',
@@ -585,9 +672,12 @@ export const PROGRESS_METRICS: ProgressMetric[] = [
     current2025: '1.2 Million',
     target2030: '20 Million',
     target2040: '100 Million',
+    target2075: '250M+ Alumni Cohort',
     currentVal: 1.2,
     target2030Val: 20,
     target2040Val: 100,
+    target2075Val: 250,
+    pathABaseline2050: '<1M (closed borders)',
     unit: 'Million youth',
     higherIsBetter: true,
     status: 'needs-work',

@@ -32,7 +32,8 @@ import {
   AlertCircle,
   FileText,
   SlidersHorizontal,
-  Lightbulb
+  Lightbulb,
+  FileUp
 } from 'lucide-react';
 
 interface CircleAgendaViewProps {
@@ -45,6 +46,7 @@ interface CircleAgendaViewProps {
     message: string;
     circleName?: string;
   }) => void;
+  onOpenTranscriptUpload?: () => void;
 }
 
 const CATEGORY_STYLES: Record<AgendaCategory, { bg: string; text: string; border: string; label: string }> = {
@@ -59,7 +61,8 @@ export const CircleAgendaView: React.FC<CircleAgendaViewProps> = ({
   circle,
   isJoined,
   onJoinCircle,
-  onShowToast
+  onShowToast,
+  onOpenTranscriptUpload
 }) => {
   // Load agenda from localStorage or initialize with template data
   const [agenda, setAgenda] = useState<CircleMeetingAgenda>(() => {
@@ -610,8 +613,18 @@ ${agenda.discussionPoints
               </span>
             </div>
 
-            {/* Quick action: simulate suggestion */}
-            <div className="flex items-center gap-2">
+            {/* Quick actions: Upload Transcript & simulate suggestion */}
+            <div className="flex flex-wrap items-center gap-2">
+              {onOpenTranscriptUpload && (
+                <button
+                  onClick={onOpenTranscriptUpload}
+                  className="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white border border-white/25 text-[11px] font-bold flex items-center gap-1.5 transition-all active:scale-95"
+                  title="Upload meeting transcript and auto-extract action items with AI"
+                >
+                  <FileUp className="w-3 h-3 text-[#D4A017]" />
+                  <span>Upload Transcript</span>
+                </button>
+              )}
               <button
                 onClick={handleSimulatePeerSuggestion}
                 className="px-2.5 py-1 rounded-lg bg-[#D4A017]/20 hover:bg-[#D4A017]/30 text-[#D4A017] border border-[#D4A017]/40 text-[11px] font-bold flex items-center gap-1.5 transition-all active:scale-95"

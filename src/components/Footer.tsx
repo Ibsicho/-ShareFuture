@@ -13,7 +13,7 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTab }) => {
         
         {/* Top Quote Callout */}
         <div className="text-center max-w-3xl mx-auto pb-12 border-b border-white/10">
-          <span className="text-3xl mb-4 block">🌍</span>
+          <Globe className="w-7 h-7 text-[#D4A017] mx-auto mb-4" />
           <blockquote className="font-serif italic text-xl sm:text-2xl text-white font-medium leading-relaxed">
             &quot;The old world is dying. The new world is struggling to be born.
             Now is the time of monsters — and of midwives.
@@ -66,32 +66,32 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTab }) => {
             <ul className="space-y-2 text-[#A8DADC]">
               <li>
                 <button onClick={() => onSelectTab('execution-innovation')} className="hover:text-white transition-colors flex items-center gap-1.5 text-amber-300 font-bold">
-                  <span>⚡</span> Execution &amp; Innovation (Fast-Track)
+                  Execution &amp; Innovation (Fast-Track)
                 </button>
               </li>
               <li>
-                <button onClick={() => onSelectTab('campaign')} className="hover:text-white transition-colors flex items-center gap-1.5">
-                  <span>📢</span> Campaign Strategy &amp; Social
+                <button onClick={() => onSelectTab('campaign')} className="hover:text-white transition-colors">
+                  Campaign Strategy &amp; Social
                 </button>
               </li>
               <li>
-                <button onClick={() => onSelectTab('speech')} className="hover:text-white transition-colors flex items-center gap-1.5">
-                  <span>🎤</span> 18-Minute Speech &amp; Script
+                <button onClick={() => onSelectTab('speech')} className="hover:text-white transition-colors">
+                  18-Minute Speech &amp; Script
                 </button>
               </li>
               <li>
-                <button onClick={() => onSelectTab('press-release')} className="hover:text-white transition-colors flex items-center gap-1.5">
-                  <span>📰</span> Press Release &amp; Media Kit
+                <button onClick={() => onSelectTab('press-release')} className="hover:text-white transition-colors">
+                  Press Release &amp; Media Kit
                 </button>
               </li>
               <li>
-                <button onClick={() => onSelectTab('governance')} className="hover:text-white transition-colors flex items-center gap-1.5">
-                  <span>🤝</span> Org Chart &amp; Governance
+                <button onClick={() => onSelectTab('governance')} className="hover:text-white transition-colors">
+                  Org Chart &amp; Governance
                 </button>
               </li>
               <li>
-                <button onClick={() => onSelectTab('funding')} className="hover:text-white transition-colors flex items-center gap-1.5">
-                  <span>💰</span> Funding Model &amp; $200B Calculator
+                <button onClick={() => onSelectTab('funding')} className="hover:text-white transition-colors">
+                  Funding Model &amp; $200B Calculator
                 </button>
               </li>
             </ul>
@@ -99,9 +99,14 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTab }) => {
 
           <div>
             <h4 className="font-serif font-bold text-sm text-[#D4A017] mb-4 tracking-wide">
-              Action &amp; Community
+              Action &amp; Intelligence
             </h4>
             <ul className="space-y-2 text-[#A8DADC]">
+              <li>
+                <button onClick={() => onSelectTab('horizon')} className="hover:text-white transition-colors text-[#95D5B2] font-semibold">
+                  Live Horizon Pulse (Web AI)
+                </button>
+              </li>
               <li>
                 <button onClick={() => onSelectTab('circles')} className="hover:text-white transition-colors">
                   Dialogue Circles Directory
@@ -124,7 +129,7 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTab }) => {
               </li>
               <li>
                 <button onClick={() => onSelectTab('dashboard')} className="hover:text-white transition-colors">
-                  Verified Quarterly Metrics
+                  2025–2075 Progress Dashboard
                 </button>
               </li>
             </ul>

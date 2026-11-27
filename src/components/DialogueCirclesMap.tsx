@@ -1,8 +1,49 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { DialogueCircle } from '../types';
-import { Globe, ZoomIn, ZoomOut, Maximize2, MapPin } from 'lucide-react';
+import { Globe, ZoomIn, ZoomOut, Maximize2, Filter, RotateCcw } from 'lucide-react';
+
+interface TopicFilterDefinition {
+  id: string;
+  label: string;
+  matches: (circle: DialogueCircle) => boolean;
+}
+
+const MAP_TOPIC_FILTERS: TopicFilterDefinition[] = [
+  {
+    id: 'climate-justice',
+    label: 'Climate Justice',
+    matches: (c) =>
+      /climate|eco|amazon|water|ecosystem|maritime solidarity|resource cooperation/i.test(
+        `${c.topic} ${c.description}`
+      ),
+  },
+  {
+    id: 'ai-safety',
+    label: 'AI Safety',
+    matches: (c) =>
+      /\bai\b|digital bill|autonomous weapons|tech governance/i.test(
+        `${c.topic} ${c.description}`
+      ),
+  },
+  {
+    id: 'peace-diplomacy',
+    label: 'Peace & Diplomacy',
+    matches: (c) =>
+      /diplomacy|ceasefire|peace|araara|competition|post-conflict|refugee/i.test(
+        `${c.topic} ${c.description}`
+      ),
+  },
+  {
+    id: 'historical-healing',
+    label: 'Historical Healing',
+    matches: (c) =>
+      /healing|reconciliation|restorative|indigenous|gadaa|truth/i.test(
+        `${c.topic} ${c.description}`
+      ),
+  },
+];
 
 interface DialogueCirclesMapProps {
   circles: DialogueCircle[];
@@ -24,6 +65,31 @@ export const DialogueCirclesMap: React.FC<DialogueCirclesMapProps> = ({
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markersRef = useRef<{ [key: string]: L.Marker }>({});
+  const [selectedTopics, setSelectedTopics] = useState<string[]>([]);
+
+  const topicCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const tf of MAP_TOPIC_FILTERS) {
+      counts[tf.id] = circles.filter((c) => tf.matches(c)).length;
+    }
+    return counts;
+  }, [circles]);
+
+  const visibleCircles = useMemo(() => {
+    if (selectedTopics.length === 0) return circles;
+    return circles.filter((circle) =>
+      selectedTopics.some((topicId) => {
+        const def = MAP_TOPIC_FILTERS.find((tf) => tf.id === topicId);
+        return def ? def.matches(circle) : false;
+      })
+    );
+  }, [circles, selectedTopics]);
+
+  const toggleTopicFilter = (topicId: string) => {
+    setSelectedTopics((prev) =>
+      prev.includes(topicId) ? prev.filter((id) => id !== topicId) : [...prev, topicId]
+    );
+  };
 
   // Initialize Map
   useEffect(() => {
@@ -73,7 +139,7 @@ export const DialogueCirclesMap: React.FC<DialogueCirclesMapProps> = ({
 
     const validBounds: L.LatLngTuple[] = [];
 
-    circles.forEach((circle) => {
+    visibleCircles.forEach((circle) => {
       if (!circle.coordinates) return;
 
       const { lat, lng } = circle.coordinates;
@@ -323,7 +389,10 @@ export const DialogueCirclesMap: React.FC<DialogueCirclesMapProps> = ({
         activeMarker.openPopup();
       }, 300);
     }
-  }, [circles, joinedCircleIds, selectedCircleId, onSelectCircle, onExportCalendar, onJoinCircle]);
+    if (selectedTopics.length > 0 && validBounds.length > 0) {
+      map.fitBounds(L.latLngBounds(validBounds), { padding: [45, 45], maxZoom: 6 });
+    }
+  }, [visibleCircles, joinedCircleIds, selectedCircleId, selectedTopics, onSelectCircle, onExportCalendar, onJoinCircle]);
 
   const handleZoomIn = () => {
     mapInstanceRef.current?.zoomIn();
@@ -336,7 +405,7 @@ export const DialogueCirclesMap: React.FC<DialogueCirclesMapProps> = ({
   const handleFitAll = () => {
     const map = mapInstanceRef.current;
     if (!map) return;
-    const coords: L.LatLngTuple[] = circles
+    const coords: L.LatLngTuple[] = visibleCircles
       .filter(c => c.coordinates)
       .map(c => [c.coordinates!.lat, c.coordinates!.lng]);
 
@@ -346,72 +415,169 @@ export const DialogueCirclesMap: React.FC<DialogueCirclesMapProps> = ({
     }
   };
 
+  const visibleWithCoordsCount = visibleCircles.filter(c => c.coordinates).length;
+  const totalWithCoordsCount = circles.filter(c => c.coordinates).length;
+
   return (
-    <div className="relative w-full rounded-2xl overflow-hidden border border-gray-300 shadow-sm bg-gray-100">
-      {/* Map Canvas Container */}
-      <div 
-        ref={mapContainerRef} 
-        className="w-full h-[460px] sm:h-[500px] z-10"
-        style={{ background: '#E5E9EE' }}
-      />
-
-      {/* Floating Header Overlay */}
-      <div className="absolute top-4 left-4 z-20 bg-white/95 backdrop-blur-md px-3.5 py-2.5 rounded-xl border border-gray-200 shadow-md flex items-center gap-3">
-        <div className="w-8 h-8 rounded-lg bg-[#0A2463] text-white flex items-center justify-center">
-          <Globe className="w-4 h-4 text-[#D4A017]" />
-        </div>
-        <div>
-          <div className="text-xs font-sans font-bold text-[#0A2463] flex items-center gap-1.5">
-            <span>Global Dialogue Circle Network</span>
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+    <div className="relative w-full rounded-2xl overflow-hidden border border-gray-300 shadow-sm bg-white">
+      {/* Interactive Topic Filter Bar */}
+      <div className="bg-white border-b border-gray-200 px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className="w-7 h-7 rounded-lg bg-[#0A2463] text-white flex items-center justify-center shrink-0">
+            <Filter className="w-3.5 h-3.5 text-[#D4A017]" />
           </div>
-          <p className="text-[11px] text-gray-500 font-sans">
-            {circles.filter(c => c.coordinates).length} active verified geographic hubs
-          </p>
+          <div>
+            <div className="text-xs font-sans font-bold text-[#0A2463] flex items-center gap-2">
+              <span>Map Topic Filters</span>
+              <span className="text-[11px] font-semibold text-[#1E6091] tabular-nums">
+                {visibleWithCoordsCount} of {totalWithCoordsCount} visible
+              </span>
+            </div>
+            <p className="text-[11px] text-[#6C757D] font-sans">
+              Toggle one or more dialogue topics to isolate hubs on the map
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter Dialogue Circles map by topic">
+          <button
+            type="button"
+            onClick={() => setSelectedTopics([])}
+            aria-pressed={selectedTopics.length === 0}
+            className={`px-3 py-1.5 rounded-lg text-xs font-sans font-semibold transition-colors whitespace-nowrap shrink-0 ${
+              selectedTopics.length === 0
+                ? 'bg-[#0A2463] text-white shadow-2xs'
+                : 'bg-[#F5F6F8] text-[#1E2530] hover:bg-gray-200 border border-gray-200'
+            }`}
+          >
+            All Topics ({circles.length})
+          </button>
+
+          {MAP_TOPIC_FILTERS.map((tf) => {
+            const isActive = selectedTopics.includes(tf.id);
+            const count = topicCounts[tf.id] || 0;
+            return (
+              <button
+                key={tf.id}
+                type="button"
+                onClick={() => toggleTopicFilter(tf.id)}
+                aria-pressed={isActive}
+                className={`px-3 py-1.5 rounded-lg text-xs font-sans font-semibold transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 border ${
+                  isActive
+                    ? 'bg-[#2D6A4F] text-white border-[#2D6A4F] shadow-2xs'
+                    : 'bg-white text-[#1E2530] border-gray-200 hover:border-[#1E6091] hover:bg-blue-50/40'
+                }`}
+              >
+                <span>{tf.label}</span>
+                <span className={`tabular-nums text-[11px] ${isActive ? 'text-emerald-100' : 'text-[#6C757D]'}`}>
+                  ({count})
+                </span>
+              </button>
+            );
+          })}
+
+          {selectedTopics.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setSelectedTopics([])}
+              title="Reset topic filters"
+              className="px-2.5 py-1.5 rounded-lg text-xs font-sans font-semibold text-[#6C757D] hover:text-[#0A2463] hover:bg-gray-100 inline-flex items-center gap-1 transition-colors whitespace-nowrap shrink-0"
+            >
+              <RotateCcw className="w-3 h-3" />
+              <span>Reset</span>
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Map Custom Controls (Top Right) */}
-      <div className="absolute top-4 right-4 z-20 flex flex-col gap-1.5 shadow-md">
-        <button
-          onClick={handleZoomIn}
-          title="Zoom In"
-          className="w-9 h-9 bg-white hover:bg-gray-50 text-[#0A2463] font-bold rounded-lg border border-gray-200 flex items-center justify-center transition-colors active:scale-95"
-        >
-          <ZoomIn className="w-4 h-4" />
-        </button>
-        <button
-          onClick={handleZoomOut}
-          title="Zoom Out"
-          className="w-9 h-9 bg-white hover:bg-gray-50 text-[#0A2463] font-bold rounded-lg border border-gray-200 flex items-center justify-center transition-colors active:scale-95"
-        >
-          <ZoomOut className="w-4 h-4" />
-        </button>
-        <button
-          onClick={handleFitAll}
-          title="Fit All Circles Globally"
-          className="w-9 h-9 bg-white hover:bg-gray-50 text-[#0A2463] font-bold rounded-lg border border-gray-200 flex items-center justify-center transition-colors active:scale-95"
-        >
-          <Maximize2 className="w-4 h-4" />
-        </button>
-      </div>
+      {/* Map Canvas Area */}
+      <div className="relative bg-gray-100">
+        {/* Map Canvas Container */}
+        <div 
+          ref={mapContainerRef} 
+          className="w-full h-[460px] sm:h-[500px] z-10"
+          style={{ background: '#E5E9EE' }}
+        />
 
-      {/* Map Legend Overlay (Bottom Left) */}
-      <div className="absolute bottom-4 left-4 z-20 bg-white/95 backdrop-blur-md px-3 py-2 rounded-xl border border-gray-200 shadow-sm flex flex-wrap items-center gap-3 text-[11px] font-sans">
-        <div className="flex items-center gap-1.5 text-gray-700 font-medium">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#0A2463]"></span>
-          <span>In-Person</span>
+        {/* Empty State Overlay if filter yields no hubs */}
+        {visibleWithCoordsCount === 0 && (
+          <div className="absolute inset-0 z-30 flex items-center justify-center bg-white/80 backdrop-blur-xs p-6">
+            <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-md text-center max-w-sm">
+              <p className="text-sm font-serif font-bold text-[#0A2463]">
+                No Dialogue Circles match the selected topic filters
+              </p>
+              <p className="text-xs text-[#6C757D] font-sans mt-1">
+                Try toggling additional topics or resetting to view all hubs.
+              </p>
+              <button
+                type="button"
+                onClick={() => setSelectedTopics([])}
+                className="mt-3 px-4 py-1.5 rounded-lg bg-[#0A2463] text-white text-xs font-semibold hover:bg-[#1E6091] transition-colors"
+              >
+                Show All Topics
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Floating Header Overlay */}
+        <div className="absolute top-4 left-4 z-20 bg-white/95 backdrop-blur-md px-3.5 py-2.5 rounded-xl border border-gray-200 shadow-md flex items-center gap-3">
+          <div className="w-8 h-8 rounded-lg bg-[#0A2463] text-white flex items-center justify-center">
+            <Globe className="w-4 h-4 text-[#D4A017]" />
+          </div>
+          <div>
+            <div className="text-xs font-sans font-bold text-[#0A2463] flex items-center gap-1.5">
+              <span>Global Dialogue Circle Network</span>
+            </div>
+            <p className="text-[11px] text-gray-500 font-sans tabular-nums">
+              {visibleWithCoordsCount} active verified geographic hubs
+              {selectedTopics.length > 0 ? ' (filtered)' : ''}
+            </p>
+          </div>
         </div>
-        <div className="flex items-center gap-1.5 text-gray-700 font-medium">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#2D6A4F]"></span>
-          <span>Hybrid Hub</span>
+
+        {/* Map Custom Controls (Top Right) */}
+        <div className="absolute top-4 right-4 z-20 flex flex-col gap-1.5 shadow-md">
+          <button
+            onClick={handleZoomIn}
+            title="Zoom In"
+            className="w-9 h-9 bg-white hover:bg-gray-50 text-[#0A2463] font-bold rounded-lg border border-gray-200 flex items-center justify-center transition-colors active:scale-95"
+          >
+            <ZoomIn className="w-4 h-4" />
+          </button>
+          <button
+            onClick={handleZoomOut}
+            title="Zoom Out"
+            className="w-9 h-9 bg-white hover:bg-gray-50 text-[#0A2463] font-bold rounded-lg border border-gray-200 flex items-center justify-center transition-colors active:scale-95"
+          >
+            <ZoomOut className="w-4 h-4" />
+          </button>
+          <button
+            onClick={handleFitAll}
+            title="Fit Visible Circles Globally"
+            className="w-9 h-9 bg-white hover:bg-gray-50 text-[#0A2463] font-bold rounded-lg border border-gray-200 flex items-center justify-center transition-colors active:scale-95"
+          >
+            <Maximize2 className="w-4 h-4" />
+          </button>
         </div>
-        <div className="flex items-center gap-1.5 text-gray-700 font-medium">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#1E6091]"></span>
-          <span>Online / Global</span>
-        </div>
-        <div className="flex items-center gap-1.5 text-emerald-800 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-          <span>✓ Joined</span>
+
+        {/* Map Legend Overlay (Bottom Left) */}
+        <div className="absolute bottom-4 left-4 z-20 bg-white/95 backdrop-blur-md px-3 py-2 rounded-xl border border-gray-200 shadow-sm flex flex-wrap items-center gap-3 text-[11px] font-sans">
+          <div className="flex items-center gap-1.5 text-gray-700 font-medium">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#0A2463]"></span>
+            <span>In-Person</span>
+          </div>
+          <div className="flex items-center gap-1.5 text-gray-700 font-medium">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#2D6A4F]"></span>
+            <span>Hybrid Hub</span>
+          </div>
+          <div className="flex items-center gap-1.5 text-gray-700 font-medium">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#1E6091]"></span>
+            <span>Online / Global</span>
+          </div>
+          <div className="flex items-center gap-1.5 text-emerald-800 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+            <span>✓ Joined</span>
+          </div>
         </div>
       </div>
     </div>
